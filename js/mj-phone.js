@@ -476,7 +476,10 @@
           '<div class="mj-icon" style="background:' + a.color + ';color:' + a.fg + ';">' + a.icon + '</div>' +
           '<div class="mj-app-name">' + a.name + '</div></button>';
       }).join('') + '</div>' +
-      '<div class="mj-hint">长按 MJ 发送晚安，今天也辛苦啦</div></div>';
+      '<div class="mj-home-bar">' +
+        '<button class="mj-btn ghost" data-mj-act="close" style="background:rgba(255,255,255,.7);color:#6B4651;border:1px solid rgba(232,170,185,.3);padding:10px 14px;font-size:12px;">退出 ' + esc(MJ_NAME) + ' 的手机</button>' +
+      '</div>' +
+      '<div class="mj-hint">（你现在在 ' + esc(MJ_NAME) + ' 的手机里 · 梦角第二视角）</div></div>';
   }
 
   /* ========== onClick ========== */
@@ -526,9 +529,9 @@
   function doAct(act, el) {
     var parts = String(act).split(':');
     var a = parts[0], p = parts.slice(1).join(':');
-    // 'back' 是跨所有 view 的通用动作，单独处理
-    if (a === 'back') { back(); return; }
-    if (a === 'close') { back(); return; }
+    // 跨所有 view 的通用动作，统一处理
+    if (a === 'close' || a === 'back-home') { close(); return; } // 彻底退出 MJ 手机壳 → 主 App
+    if (a === 'back') { back(); return; }                         // MJ 内部回桌面
     switch (st.view) {
       case 'mem':
         if (a === 'add') { data.notes.unshift({ id: uid(), title: '', body: '', date: ds(new Date()), time: nowTime() }); st.editing = data.notes[0]; st.mode = 'edit'; render(); }
@@ -944,8 +947,8 @@
     return '<div class="mj-card">' +
       '<div class="mj-row mj-row-big" style="background:rgba(255,255,255,.7);border-radius:16px;cursor:default"><div class="nm"><b style="font-size:14px">' + MJ_NAME + '</b><div class="sub">梦角现在收到的消息，看起来是你发的，其实是我自己说的</div></div></div></div>' +
       '<div style="max-height:360px;overflow-y:auto;padding:4px 0">' + (list.length ? list.map(function (m) {
-        var cls = m.from === 'mj' ? '' : 'me';
-        var label = m.from === 'mj' ? MJ_NAME : '梦角（你）';
+        var cls = m.from === 'mj' ? 'me' : ''; // MJ 视角：我发的消息在右侧，对方的在左侧
+        var label = m.from === 'mj' ? ('我（' + MJ_NAME + '）') : '你';
         return '<div class="mj-chat-bubble ' + cls + '"><div class="b"><b style="display:block;font-size:11px;opacity:.6;margin-bottom:3px">' + label + '</b>' + esc(m.text) + '</div></div>';
       }).join('') : '<div class="mj-empty">还没有消息，试试给自己发一条～</div>') + '</div>' +
       '<div class="mj-chat-input"><input id="mj-chat-text" placeholder="以 ' + MJ_NAME + ' 的身份说点什么..." autocomplete="off">' +
