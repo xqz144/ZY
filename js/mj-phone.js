@@ -376,13 +376,14 @@
     // 每次进入重新读真实名字，不要硬编码
     MJ_NAME = realMJName();
     data = load();
-    var alwaysOk = localStorage.getItem('mj_phone_approved_v1') === '1';
-    st = { view: alwaysOk ? 'home' : 'ask', back: null };
+    st = { view: 'home', back: null }; // 永远直接进桌面，查手机申请用桌面气泡表达
     injectStyle();
     if (!root) buildRoot();
     else root.querySelector('.mj-screen').setAttribute('data-theme', data.theme);
     refreshWallpaper();
     tickStatus(); setInterval(tickStatus, 30000);
+    // "查手机申请"开场：桌面出现一个 MJ 气泡，3 秒后消失 —— 不再卡 view 状态
+    setTimeout(function () { showAskBubble(); }, 220);
     // 扫信封投递过来的信
     try {
       for (var i = 0; i < localStorage.length; i++) {
@@ -434,62 +435,37 @@
   function render() {
     if (!root) return;
     var body = root.querySelector('#mj-body');
-    if (st.view === 'ask') { body.innerHTML = askHTML(); return; }
     if (st.view === 'home') { body.innerHTML = homeHTML(); return; }
     body.innerHTML = pageHTML(st.view);
   }
 
-  /* ========== 查手机申请 ========== */
-  var MJ_APPROVE_TEXTS_RAW = [
-    '你想看就看嘛，我又没藏什么～',
-    '好啦好啦，给你看，别笑我备忘录太碎碎念哦',
-    '哼... 那只能看三分钟！',
-    '行吧，反正你是你，看就看呗',
-    '真的要查岗嘛 (｡ò ∀ ó｡) 好啦给你看',
-    '好啦好啦，进来吧进来吧～'
-  ];
-  var MJ_DENY_TEXTS_RAW = [
-    '不要啦不要啦！里面有我偷偷写的小情书 (｡-_-｡)',
-    '今天不准看！下次再说嘛！',
-    '呜呜呜你好凶，我怕怕 (；ω；)',
-    '不行！我今天想当个独立女性～',
-    '你要是看我手机，那我也要看你的！'
-  ];
-  function MJ_APPROVE_TEXTS() { return MJ_APPROVE_TEXTS_RAW.map(function (s) { return MJ_NAME + '：' + s; }); }
-  function MJ_DENY_TEXTS() { return MJ_DENY_TEXTS_RAW.map(function (s) { return MJ_NAME + '：' + s; }); }
-
-  function askHTML() {
-    var now = new Date();
-    return '<div class="mj-lock" style="background:rgba(20,18,28,.45);">' +
-      '<div style="font-size:11px;color:rgba(255,255,255,.65);letter-spacing:.08em;">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div>' +
-      '<div style="font-size:14px;color:#fff;margin-top:4px;opacity:.9">向 ' + esc(MJ_NAME) + ' 发送了一条查手机申请</div>' +
-      '<div style="margin:22px 0 10px;display:flex;flex-direction:column;gap:12px;align-items:center;">' +
-        '<div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#F5D3DC,#E8AAB9);display:grid;place-items:center;color:#6B4651;font:600 18px/1 sans-serif;box-shadow:0 10px 26px rgba(232,170,185,.35)">' + esc(MJ_NAME.slice(0, 1)) + '</div>' +
-        '<div style="background:rgba(255,255,255,.18);backdrop-filter:blur(10px);border-radius:20px;padding:12px 16px;max-width:250px;color:#fff;font-size:13px;line-height:1.6;border:1px solid rgba(255,255,255,.25);text-align:center;">' +
-          esc(MJ_NAME) + '：嗯... 你真的要看我手机嘛<br><span style="opacity:.65;font-size:11px;">等我确认一下哦</span>' +
+  /* ========== 查手机申请 · 桌面气泡（不卡 view 状态机） ========== */
+  function showAskBubble() {
+    if (!root) return;
+    // 已经"永久同意"就只弹一句同意台词然后消失
+    if (localStorage.getItem('mj_phone_approved_v1') === '1') {
+      toast(MJ_NAME + '：好啦好啦，今天也要好好看看我哦～');
+      return;
+    }
+    var say = ['你想看就看嘛，我又没藏什么～', '好啦好啦给你看，别笑我备忘录太碎碎念哦', '哼，那只能看三分钟！', '行吧，看就看呗'][Math.floor(Math.random() * 4)];
+    var bubble = document.createElement('div');
+    bubble.id = 'mj-ask-bubble';
+    bubble.style.cssText = 'position:absolute;left:12px;right:12px;bottom:120px;z-index:50;display:flex;flex-direction:column;gap:8px;pointer-events:auto;';
+    bubble.innerHTML =
+      '<div style="display:flex;gap:8px;align-items:flex-end;">' +
+        '<div style="width:36px;height:36px;border-radius:50%;flex:none;background:linear-gradient(135deg,#F5D3DC,#E8AAB9);display:grid;place-items:center;color:#6B4651;font:600 14px/1 sans-serif">' + esc(MJ_NAME.slice(0,1)) + '</div>' +
+        '<div style="flex:1;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-radius:18px;padding:10px 14px;font-size:13px;line-height:1.55;color:#2B2A2E;box-shadow:0 6px 18px rgba(30,28,40,.12);border:1px solid rgba(255,255,255,.9)">' +
+          esc(MJ_NAME) + '：' + say + '<br><span style="opacity:.55;font-size:11px;margin-top:2px">（MJ 查手机申请自动通过啦，撒娇模式可以在设置里开）</span>' +
         '</div>' +
-      '</div>' +
-      '<div style="display:flex;gap:12px;width:100%;padding:0 10px;margin-top:8px;">' +
-        '<button type="button" class="mj-btn ghost" data-mj-act="mj-deny" style="flex:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:14px;">拒绝</button>' +
-        '<button type="button" class="mj-btn" data-mj-act="mj-approve" style="flex:1;font-size:14px;">同意 ✦</button>' +
-      '</div>' +
-      '<label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:rgba(255,255,255,.75);font-size:12px;cursor:pointer;">' +
-        '<input type="checkbox" id="mj-always-ok" style="accent-color:#E8AAB9;"> 以后默认同意（撒娇模式 off）</label>' +
-      '<button type="button" class="mj-btn ghost" data-mj-act="mj-cancel" style="background:transparent;border:none;color:rgba(255,255,255,.5);font-size:12px;margin-top:14px;letter-spacing:.06em;">算了，今天不查了</button>' +
-    '</div>';
-  }
-
-  function handleApprove() {
-    var cb = root.querySelector('#mj-always-ok');
-    if (cb && cb.checked) localStorage.setItem('mj_phone_approved_v1', '1');
-    var list = MJ_APPROVE_TEXTS();
-    toast(list[Math.floor(Math.random() * list.length)]);
-    setTimeout(function () { st.view = 'home'; render(); }, 450);
-  }
-  function handleDeny() {
-    var list = MJ_DENY_TEXTS();
-    toast(list[Math.floor(Math.random() * list.length)]);
-    setTimeout(function () { close(); }, 1000);
+      '</div>';
+    root.appendChild(bubble);
+    // 2.8s 后淡出
+    setTimeout(function () {
+      bubble.style.transition = 'opacity .4s, transform .4s';
+      bubble.style.opacity = '0';
+      bubble.style.transform = 'translateY(6px)';
+      setTimeout(function () { bubble.parentNode && bubble.parentNode.removeChild(bubble); }, 450);
+    }, 2800);
   }
 
   /* ========== Home ========== */
@@ -634,12 +610,9 @@
         else if (a === 'save-update-time') { data.autoUpdateTime = p; save(); }
         else if (a === 'save-update-freq') { data.autoUpdateFreq = +p; save(); }
         else if (a === 'save-wall') { data.wallpaper = p; save(); refreshWallpaper(); render(); }
-        else if (a === 'mj-approve') { handleApprove(); }
-        else if (a === 'mj-deny') { handleDeny(); }
-        else if (a === 'mj-cancel') { close(); }
         else if (a === 'mj-unapprove') {
           localStorage.removeItem('mj_phone_approved_v1');
-          toast('MJ 重新启用撒娇模式了，下次进手机会问你一次');
+          toast('MJ 撒娇模式已重置');
         }
         else if (a === 'close' || a === 'back-home') { back(); }
         break;
