@@ -301,26 +301,33 @@
   }
 
   function bind() {
-    root.addEventListener('click', onClick);
-    // Android WebView 兜底：touchstart 也触发（避免某些机型 click 丢事件）
-    var touchFiredAt = 0;
+    // 单一入口：touchstart（preventDefault 后 click 本不派发，但部分 WebView 仍会派发，用时间窗跳过）
+    var lastHandledAt = 0;
     root.addEventListener('touchstart', function (ev) {
       if (!ev || !ev.target || !ev.target.getAttribute) return;
       var t = ev.target;
-      // 向上找最近的可点元素
-      while (t && t !== root && !t.getAttribute('data-key') && !t.getAttribute('data-app') && !t.getAttribute('data-mj-act') && !t.getAttribute('data-mj-row') && !t.getAttribute('data-remove') && !t.getAttribute('data-day')) {
-        t = t.parentNode;
-      }
-      if (t && t !== root) {
-        touchFiredAt = Date.now();
-        ev.preventDefault && ev.preventDefault();
-        onClick({ target: t });
-      }
+      while (t && t !== root && !(t.getAttribute && (
+        t.getAttribute('data-key') || t.getAttribute('data-app') ||
+        t.getAttribute('data-mj-act') || t.getAttribute('data-mj-row') ||
+        t.getAttribute('data-remove') || t.getAttribute('data-day')
+      ))) t = t.parentNode;
+      if (!t || t === root) return;
+      ev.preventDefault && ev.preventDefault();
+      lastHandledAt = Date.now();
+      onClick({ target: t });
     }, { passive: false });
-    // click 也执行一次，但 touch 已处理的跳过
+
+    // click 兜底（PC 浏览器 / touch 不触发的机型），touchstart 刚处理过就跳过
     root.addEventListener('click', function (ev) {
-      if (Date.now() - touchFiredAt < 200) { ev.preventDefault(); ev.stopPropagation(); }
-    }, true);
+      if (Date.now() - lastHandledAt < 300) {
+        ev.preventDefault && ev.preventDefault();
+        ev.stopPropagation && ev.stopPropagation();
+        ev.stopImmediatePropagation && ev.stopImmediatePropagation();
+        return;
+      }
+      onClick(ev);
+    });
+
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);
     root.addEventListener('submit', function (e) { e.preventDefault(); });
