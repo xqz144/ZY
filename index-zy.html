@@ -12,6 +12,7 @@
     <!-- 字体与图标全部本地化（assets/lib/），离线也能正常显示，不依赖任何 CDN -->
     <link href="assets/lib/fonts/fonts.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/lib/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/lock-screen.css">
     <script src="assets/lib/lucide.min.js"></script>
     <script>
       // Lucide 图标初始化：把所有 <i data-lucide="xxx"> 替换为对应 SVG
@@ -545,11 +546,17 @@
     <div class="home-container" id="home-container">
         <!-- 顶部大卡片 - 背景覆盖整体 -->
         <div class="hero-card" id="hero-card" onclick="openCustomizePanel()">
-            <!-- 背景图（覆盖整个卡片） -->
-            <div class="hero-bg-full" id="hero-bg-inner"></div>
+            <!-- 在一起天数（原卡片背景图位置） -->
+            <div class="hero-days">
+                <div class="hero-days-main">
+                    <span class="hero-days-num" id="hero-days-num">1</span>
+                    <span class="hero-days-unit">天</span>
+                </div>
+                <div class="hero-days-label">在一起</div>
+            </div>
             <!-- 编辑提示 -->
             <div class="hero-edit-hint" id="hero-edit-hint">
-                <span>✏️ 点击自定义</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>点击自定义</span>
             </div>
             
             <!-- 头像：绝对定位到卡片中上部 -->
@@ -577,6 +584,9 @@
             <div class="time-display" id="home-time-display">09:41</div>
             <div class="date-display" id="home-date-display">5月24日 周六</div>
         </div>
+
+        <!-- 桌面小组件（由 home.js 渲染） -->
+        <div class="home-widgets" id="home-widgets"></div>
 
         <!-- 功能网格（翻页容器） -->
         <div class="apps-pager" id="apps-pager">
@@ -617,7 +627,7 @@
                         <span class="app-name">萌宠屋</span>
                     </div>
                     <div class="app-item" onclick="openApp('spark-new')" data-spark-app>
-                        <div class="app-icon" data-spark-app-icon>
+                        <div class="app-icon" data-app="spark-new" data-spark-app-icon>
                             <svg data-spark-app-icon-inner viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
                                 <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6.5.5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
                             </svg>
@@ -625,7 +635,7 @@
                         <span class="app-name" data-spark-app-label>小火人</span>
                     </div>
                     <div class="app-item" onclick="openApp('sweet-new')">
-                        <div class="app-icon" style="background: linear-gradient(145deg, #f7a8c4, #e8759f);">
+                        <div class="app-icon" data-app="sweet-new" style="background: linear-gradient(145deg, #f7a8c4, #e8759f);">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
                                 <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
                             </svg>
@@ -633,7 +643,7 @@
                         <span class="app-name">甜蜜轨迹</span>
                     </div>
                     <div class="app-item" onclick="openApp('ledger-new')">
-                        <div class="app-icon" style="background: linear-gradient(145deg, #fdd86f, #f3a845);">
+                        <div class="app-icon" data-app="ledger-new" style="background: linear-gradient(145deg, #fdd86f, #f3a845);">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
                                 <path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 2V4l-4 2-4-2-4 2-4-2-2 2z"/>
                                 <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
@@ -642,7 +652,7 @@
                         <span class="app-name">喵喵账本</span>
                     </div>
                     <div class="app-item" onclick="openApp('plan-new')">
-                        <div class="app-icon" style="background: linear-gradient(145deg, #ffb199, #ff8a5c);">
+                        <div class="app-icon" data-app="plan-new" style="background: linear-gradient(145deg, #ffb199, #ff8a5c);">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
                                 <rect x="3" y="4" width="18" height="16" rx="2" ry="2"/>
                                 <line x1="3" y1="10" x2="21" y2="10"/>
@@ -653,35 +663,86 @@
                         </div>
                         <span class="app-name">朝夕计划</span>
                     </div>
+                    <!-- 原底部导航栏功能，改为桌面图标 -->
+                    <div class="app-item" onclick="openApp('appearance')">
+                        <div class="app-icon" data-app="appearance" style="background: linear-gradient(145deg, #a18cd1, #fbc2eb);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
+                                <circle cx="12" cy="12" r="9"/>
+                                <circle cx="8.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/>
+                                <circle cx="12" cy="8" r="1.2" fill="currentColor" stroke="none"/>
+                                <circle cx="15.5" cy="9.5" r="1.2" fill="currentColor" stroke="none"/>
+                                <path d="M12 17c1.7 0 3-1.1 3-2.5 0-1-.8-1.7-1.8-1.9.2-.3.3-.7.3-1.1"/>
+                            </svg>
+                        </div>
+                        <span class="app-name">外观设置</span>
+                    </div>
+                    <div class="app-item" onclick="openApp('cards')">
+                        <div class="app-icon" data-app="cards" style="background: linear-gradient(145deg, #4facfe, #00f2fe);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
+                                <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+                                <path d="M7 9h7"/><path d="M7 12.5h10"/><path d="M7 16h5"/>
+                            </svg>
+                        </div>
+                        <span class="app-name">字卡库</span>
+                    </div>
+                    <div class="app-item" onclick="openApp('chat-settings')">
+                        <div class="app-icon" data-app="chat-settings" style="background: linear-gradient(145deg, #a1c4fd, #c2e9fb);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/>
+                            </svg>
+                        </div>
+                        <span class="app-name">聊天设置</span>
+                    </div>
+                    <div class="app-item" onclick="openApp('moments')">
+                        <div class="app-icon" data-app="moments" style="background: linear-gradient(145deg, #43e97b, #38f9d7);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M12 3a9 9 0 0 1 0 18"/>
+                                <circle cx="15" cy="9.5" r="2.2"/>
+                                <path d="M6.5 17c1.2-2 3.1-3 5.5-3s4.3 1 5.5 3"/>
+                            </svg>
+                            <span class="app-badge" id="bottom-moments-badge" style="display:none;">0</span>
+                        </div>
+                        <span class="app-name">朋友圈</span>
+                    </div>
+                    <div class="app-item" onclick="openApp('bead')">
+                        <div class="app-icon" data-app="bead" style="background: linear-gradient(145deg, #ffb6c1, #b18cff);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
+                                <rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/>
+                                <rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/>
+                                <rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/>
+                                <rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>
+                            </svg>
+                        </div>
+                        <span class="app-name">拼豆</span>
+                    </div>
+                    <div class="app-item" onclick="openApp('food')">
+                        <div class="app-icon" data-app="food" style="background: linear-gradient(145deg, #ffd9a8, #ff9f68);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;">
+                                <path d="M4 12h16"/>
+                                <path d="M5.5 12a6.5 6.5 0 0 0 13 0"/>
+                                <path d="M9 4.5c0 1.4 1 1.9 1 3.2M13 4.5c0 1.4 1 1.9 1 3.2"/>
+                            </svg>
+                        </div>
+                        <span class="app-name">饮食日记</span>
+                    </div>
                 </div>
             </div>
+            <!-- 桌面分页点（由 home.js 动态渲染） -->
+            <div class="apps-dots" id="apps-dots"></div>
         </div>
 
-        <!-- 底部导航栏 -->
-        <div class="home-bottom-nav">
-            <div class="home-nav-bar">
-                <div class="home-nav-item active" onclick="switchNav(this, 'appearance')">
-                    <span class="home-nav-icon"><i class="fas fa-palette"></i></span>
-                    <span class="home-nav-label">外观设置</span>
+        <!-- 文件夹弹层 -->
+        <div class="folder-overlay" id="folder-overlay">
+            <div class="folder-panel">
+                <div class="folder-header">
+                    <input class="folder-name-input" id="folder-name-input" type="text" maxlength="8" value="文件夹">
+                    <button class="folder-edit-btn" id="folder-edit-btn" type="button">编辑</button>
                 </div>
-                <div class="home-nav-item" onclick="switchNav(this, 'cards')">
-                    <span class="home-nav-icon"><i class="fas fa-comment-dots"></i></span>
-                    <span class="home-nav-label">字卡库</span>
-                </div>
-                <div class="home-nav-item" onclick="switchNav(this, 'chat')">
-                    <span class="home-nav-icon"><i class="fas fa-sliders-h"></i></span>
-                    <span class="home-nav-label">聊天设置</span>
-                </div>
-                <div class="home-nav-item" onclick="switchNav(this, 'stats')">
-                    <span class="home-nav-icon"><i class="fas fa-chart-bar"></i></span>
-                    <span class="home-nav-label">消息统计</span>
-                </div>
-                <div class="home-nav-item" onclick="switchNav(this, 'moments')">
-                    <span class="home-nav-icon">
-                        <i class="fas fa-users"></i>
-                        <span class="nav-badge" id="bottom-moments-badge" style="display:none;">0</span>
-                    </span>
-                    <span class="home-nav-label">朋友圈</span>
+                <div class="folder-apps-grid" id="folder-apps-grid"></div>
+                <div class="folder-footer">
+                    <button class="folder-dissolve-btn" id="folder-dissolve-btn" type="button">解散文件夹</button>
                 </div>
             </div>
         </div>
@@ -712,6 +773,17 @@
                 <button class="customize-close" onclick="closeCustomizePanel()">✕</button>
             </div>
 
+            <!-- 锁屏设置入口 -->
+            <div class="customize-section">
+                <div class="customize-toggle-row" onclick="window.ZyLock && window.ZyLock.openSettings()">
+                    <div class="customize-toggle-info">
+                        <span class="customize-toggle-label">锁屏</span>
+                        <span class="customize-toggle-desc">设置打开 App 时的锁屏密码（数字 / 手势）</span>
+                    </div>
+                    <span style="font-size:20px;color:#bbb;line-height:1;">›</span>
+                </div>
+            </div>
+
             <!-- 主页绑定会话开关 - 位于第一位 -->
             <div class="customize-section">
                 <div class="customize-toggle-row" id="home-session-bind-toggle" onclick="toggleHomeSessionBind()">
@@ -721,6 +793,49 @@
                     </div>
                     <div class="customize-toggle-switch">
                         <div class="customize-toggle-knob"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 桌面小组件 -->
+            <div class="customize-section">
+                <div class="customize-section-title">桌面小组件</div>
+                <div id="widget-toggles">
+                    <div class="customize-toggle-row" data-widget="anniv" onclick="toggleHomeWidget('anniv')">
+                        <div class="customize-toggle-info">
+                            <span class="customize-toggle-label">纪念日倒计时</span>
+                            <span class="customize-toggle-desc">距离下一个周年还有多少天</span>
+                        </div>
+                        <div class="customize-toggle-switch">
+                            <div class="customize-toggle-knob"></div>
+                        </div>
+                    </div>
+                    <div class="customize-toggle-row" data-widget="quote" onclick="toggleHomeWidget('quote')">
+                        <div class="customize-toggle-info">
+                            <span class="customize-toggle-label">每日一句</span>
+                            <span class="customize-toggle-desc">每天从字卡库里取一句甜甜的话</span>
+                        </div>
+                        <div class="customize-toggle-switch">
+                            <div class="customize-toggle-knob"></div>
+                        </div>
+                    </div>
+                    <div class="customize-toggle-row" data-widget="pet" onclick="toggleHomeWidget('pet')">
+                        <div class="customize-toggle-info">
+                            <span class="customize-toggle-label">萌宠状态</span>
+                            <span class="customize-toggle-desc">当前宠物的等级与心情</span>
+                        </div>
+                        <div class="customize-toggle-switch">
+                            <div class="customize-toggle-knob"></div>
+                        </div>
+                    </div>
+                    <div class="customize-toggle-row" data-widget="msgs" onclick="toggleHomeWidget('msgs')">
+                        <div class="customize-toggle-info">
+                            <span class="customize-toggle-label">今日消息</span>
+                            <span class="customize-toggle-desc">今天和 TA 聊了多少条</span>
+                        </div>
+                        <div class="customize-toggle-switch">
+                            <div class="customize-toggle-knob"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -738,35 +853,13 @@
                 </div>
                 <div style="display:flex;gap:8px;margin-top:10px;">
                     <button class="customize-upload-btn" onclick="uploadPageBg()" style="flex:1;">
-                        <span>🖼️</span> 上传页面背景
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/></svg>上传页面背景
                     </button>
                     <button class="customize-upload-btn" onclick="savePageBgToPreset()" style="flex:1;background:var(--accent-color);color:#fff;border-color:var(--accent-color);">
-                        <span>💾</span> 存为预设
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>存为预设
                     </button>
                 </div>
                 <input type="file" id="page-bg-upload-input" accept="image/*" style="display:none;" onchange="handlePageBgUpload(event)">
-            </div>
-
-            <!-- 卡片背景 -->
-            <div class="customize-section">
-                <div class="customize-section-title">卡片背景</div>
-                <div class="bg-presets" id="bg-presets">
-                    <div class="bg-preset active" data-bg="default" onclick="setCardBg('default')" style="background: linear-gradient(135deg, #f5f0f9, #faf8fb);"></div>
-                    <div class="bg-preset" data-bg="sunset" onclick="setCardBg('sunset')" style="background: linear-gradient(135deg, #ffecd2, #fcb69f);"></div>
-                    <div class="bg-preset" data-bg="ocean" onclick="setCardBg('ocean')" style="background: linear-gradient(135deg, #a8edea, #fed6e3);"></div>
-                    <div class="bg-preset" data-bg="lavender" onclick="setCardBg('lavender')" style="background: linear-gradient(135deg, #e8d5f5, #f5e6cc);"></div>
-                    <div class="bg-preset" data-bg="forest" onclick="setCardBg('forest')" style="background: linear-gradient(135deg, #d4fc79, #96e6a1);"></div>
-                    <div class="bg-preset" data-bg="night" onclick="setCardBg('night')" style="background: linear-gradient(135deg, #2c3e50, #4ca1af);"></div>
-                </div>
-                <div style="display:flex;gap:8px;margin-top:10px;">
-                    <button class="customize-upload-btn" onclick="uploadCardBg()" style="flex:1;">
-                        <span>📷</span> 上传卡片背景
-                    </button>
-                    <button class="customize-upload-btn" onclick="saveCardBgToPreset()" style="flex:1;background:var(--accent-color);color:#fff;border-color:var(--accent-color);">
-                        <span>💾</span> 存为预设
-                    </button>
-                </div>
-                <input type="file" id="bg-upload-input" accept="image/*" style="display:none;" onchange="handleBgUpload(event)">
             </div>
 
             <!-- 头像设置 -->
@@ -934,16 +1027,16 @@
                 </div>
                 <input type="file" id="app-icon-upload-input" accept="image/*" style="display:none;" onchange="handleAppIconUpload(event)">
                 <button class="customize-upload-btn" onclick="resetAllAppIcons()" style="margin-top:8px;">
-                    <span>🔄</span> 恢复全部默认
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>恢复全部默认
                 </button>
             </div>
 
             <!-- 备份与导入 -->
             <div class="customize-section">
-                <div class="customize-section-title">💾 备份与导入</div>
+                <div class="customize-section-title">备份与导入</div>
                 <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px;">
                     <div onclick="BackupPanel.openBackupPanel()" style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:linear-gradient(135deg,#faf7ff 0%,#fff0f5 100%);border:1.5px solid #eee5f5;cursor:pointer;transition:transform 0.15s;" onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform='scale(1)'" ontouchstart="this.style.transform='scale(0.98)'" ontouchend="this.style.transform='scale(1)'">
-                        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#b8a9c9,#d4c5e0);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:0 3px 10px rgba(184,169,201,0.4);">💾</div>
+                        <div style="width:44px;height:44px;border-radius:12px;background:rgba(107,70,81,.08);display:flex;align-items:center;justify-content:center;color:#6B4651;box-shadow:none;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></div>
                         <div style="flex:1;">
                             <div style="font-size:14px;font-weight:800;color:#3a2a4a;">全量备份与导入</div>
                             <div style="font-size:11.5px;color:#8a7da0;font-weight:500;margin-top:2px;">可勾选导出/导入的内容，建议定期备份</div>
@@ -1525,7 +1618,15 @@
             <div class="cover-wrapper">
                 <div class="cover-area" id="coverArea">
                     <div class="cover-nav">
-                        <span>朋友圈</span>
+                        <span class="cover-nav-title">朋友圈</span>
+                        <div class="cover-nav-actions">
+                            <button class="cover-nav-btn" onclick="MomentsApp.openPublishPanel()" aria-label="发布">
+                                <svg viewBox="0 0 24 24"><path d="M9 3L7.17 5H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V7a2 2 0 00-2-2h-3.17L15 3H9zm3 15a5 5 0 110-10 5 5 0 010 10z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                            </button>
+                            <button class="cover-nav-btn" onclick="MomentsApp.openMoreMenu()" aria-label="更多">
+                                <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                            </button>
+                        </div>
                     </div>
                     <!-- 分割线 -->
                     <div class="divider-line"></div>
@@ -1545,28 +1646,15 @@
             <!-- Moments List -->
             <div class="moments-list" id="momentsList"></div>
 
-            <div class="watermark">— 朋友圈 · 分享生活 —</div>
+        </div>
 
-            <!-- 朋友圈底部功能栏 -->
-            <div class="moments-bottom-bar">
-                <button class="mb-bar-btn" onclick="MomentsApp.openSearchPanel()" aria-label="搜索">
-                    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                    <span>搜索</span>
-                </button>
-                <button class="mb-bar-btn" onclick="MomentsApp.openBeautifyPanel()" aria-label="个性化">
-                    <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 000-1.42l-2.34-2.34a1.003 1.003 0 00-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/></svg>
-                    <span>美化</span>
-                </button>
-                <button class="mb-bar-btn mb-bar-visitor" onclick="MomentsApp.openVisitorPanel()" aria-label="访客">
-                    <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-                    <span>访客</span>
-                    <span class="visitor-badge" id="visitorBadge" style="display:none;"></span>
-                </button>
-                <button class="mb-bar-btn" onclick="MomentsApp.openSettingsPanel()" aria-label="发圈设置">
-                    <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84a.484.484 0 00-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-                    <span>设置</span>
-                </button>
-            </div>
+        <!-- 右上角「⋯」下拉菜单（搜索/美化/访客/设置） -->
+        <div class="moments-more-mask" id="momentsMoreMask" onclick="MomentsApp.closeMoreMenu()"></div>
+        <div class="moments-more-menu" id="momentsMoreMenu">
+            <button class="more-menu-item" onclick="MomentsApp.openSearchPanel();MomentsApp.closeMoreMenu();">搜索</button>
+            <button class="more-menu-item" onclick="MomentsApp.openBeautifyPanel();MomentsApp.closeMoreMenu();">美化</button>
+            <button class="more-menu-item" onclick="MomentsApp.openVisitorPanel();MomentsApp.closeMoreMenu();">访客<span class="visitor-badge" id="visitorBadge" style="display:none;"></span></button>
+            <button class="more-menu-item" onclick="MomentsApp.openSettingsPanel();MomentsApp.closeMoreMenu();">发圈设置</button>
         </div>
 
         <!-- Notification Detail Panel -->
@@ -2468,26 +2556,122 @@
 
         <div style="padding:0;overflow-y:auto;flex:1;min-height:0;">
             <div id="env-view-content" style="display:none;">
-                <div id="env-view-original-ctx" style="display:none;margin:14px 16px 0;background:rgba(var(--accent-color-rgb),0.06);border:1px solid rgba(var(--accent-color-rgb),0.18);border-radius:10px;padding:10px 14px;border-left:3px solid rgba(var(--accent-color-rgb),0.5);">
-                    <div style="font-size:10px;color:var(--accent-color);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;opacity:0.8;display:flex;align-items:center;gap:5px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>你的原信</div>
-                    <div id="env-view-original-text" style="font-size:12.5px;color:var(--text-secondary);line-height:1.7;font-style:italic;white-space:pre-wrap;word-break:break-word;max-height:80px;overflow:hidden;position:relative;"></div>
-                    <div id="env-view-original-expand" style="font-size:11px;color:var(--accent-color);margin-top:5px;cursor:pointer;display:none;" onclick="(function(){var t=document.getElementById('env-view-original-text');t.style.maxHeight=t.style.maxHeight==='none'?'80px':'none';document.getElementById('env-view-original-expand').textContent=t.style.maxHeight==='none'?'收起':'展开查看全文';})()">展开查看全文</div>
+                <!-- 原信/eta 提示（信封上方） -->
+                <div id="env-view-original-ctx" style="display:none;margin:10px 14px 0;background:rgba(var(--accent-color-rgb),0.06);border:1px solid rgba(var(--accent-color-rgb),0.18);border-radius:10px;padding:8px 12px;border-left:3px solid rgba(var(--accent-color-rgb),0.5);">
+                    <div style="font-size:10px;color:var(--accent-color);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;opacity:.8;display:flex;align-items:center;gap:5px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>原信</div>
+                    <div id="env-view-original-text" style="font-size:12px;color:var(--text-secondary);line-height:1.6;font-style:italic;white-space:pre-wrap;word-break:break-word;max-height:60px;overflow:hidden;position:relative;"></div>
+                    <div id="env-view-original-expand" style="font-size:11px;color:var(--accent-color);margin-top:4px;cursor:pointer;display:none;" onclick="(function(){var t=document.getElementById('env-view-original-text');t.style.maxHeight=t.style.maxHeight==='none'?'60px':'none';document.getElementById('env-view-original-expand').textContent=t.style.maxHeight==='none'?'收起':'展开查看全文';})()">展开查看全文</div>
                 </div>
-                <div style="background:var(--primary-bg);margin:14px 16px 16px;border-radius:12px;border:1px solid var(--border-color);overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
-                    <div style="height:6px;background:linear-gradient(90deg,var(--accent-color),rgba(var(--accent-color-rgb),0.4),var(--accent-color));"></div>
-                    <div style="padding:20px 20px 16px;position:relative;">
-                        <div style="position:absolute;left:52px;top:0;bottom:0;width:1px;background:rgba(220,80,80,0.15);pointer-events:none;"></div>
-                        <div style="position:absolute;inset:0;background:repeating-linear-gradient(transparent,transparent 31px,rgba(var(--accent-color-rgb),0.06) 31px,rgba(var(--accent-color-rgb),0.06) 32px);pointer-events:none;border-radius:12px;"></div>
-                        
-                        <div style="position:relative;z-index:1;">
-                            <div id="env-view-date-line" style="font-size:11px;color:var(--text-secondary);text-align:right;margin-bottom:16px;letter-spacing:1px;opacity:0.8;font-style:italic;"></div>
-                            <div id="env-view-to-line" style="font-size:13px;color:var(--text-primary);margin-bottom:4px;font-weight:500;"></div>
-                            <div id="env-view-greeting-line" style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;font-style:italic;opacity:0.8;"></div>
-                            <div id="env-view-text" class="env-letter-paper" style="border:none;background:transparent;padding:0 0 0 8px;line-height:32px;margin-bottom:16px;"></div>
-                            <div style="border-top:1px dashed rgba(var(--accent-color-rgb),0.25);margin:12px 0;"></div>
-                            <div id="env-view-sign-date" style="font-size:11px;color:var(--text-secondary);text-align:right;margin-bottom:4px;letter-spacing:0.5px;"></div>
-                            <div id="env-view-sign-name" style="font-size:14px;color:var(--accent-color);text-align:right;font-weight:600;letter-spacing:1px;"></div>
+                <div id="env-view-reply-eta" style="display:none;font-size:11px;color:var(--accent-color);text-align:center;margin:10px 14px 0;padding:6px 10px;background:rgba(var(--accent-color-rgb),0.06);border-radius:8px;letter-spacing:.5px;font-weight:500;"></div>
+
+                <!-- 信封动画场景 -->
+                <div class="env-scene">
+                    <!-- 信封 -->
+                    <div class="env-wrap2" onclick="window.__letterTapEnv(event)">
+                        <div class="env2-back"></div>
+                        <div class="env2-front">
+                            <!-- 薄巧 SVG 装饰（信封正面） -->
+                            <svg width="22" height="22" viewBox="0 0 22 22" style="left:14px;bottom:38px;position:absolute"><path d="M3 18 Q10 4 18 10 Q12 14 3 18 Z" fill="#7DA98E" stroke="#4E6F5A" stroke-width=".8"/><path d="M5 15 Q12 6 16 10" stroke="#4E6F5A" stroke-width=".5" fill="none"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 22 22" style="right:18px;bottom:36px;position:absolute"><path d="M3 18 Q10 4 18 10 Q12 14 3 18 Z" fill="#8FBAA0" stroke="#4E6F5A" stroke-width=".8"/></svg>
+                            <svg width="8" height="8" viewBox="0 0 8 8" style="left:90px;bottom:56px;position:absolute"><circle cx="4" cy="4" r="3.5" fill="#9CB7A6" opacity=".7"/></svg>
+                            <svg width="6" height="6" viewBox="0 0 8 8" style="left:160px;bottom:48px;position:absolute"><circle cx="4" cy="4" r="3" fill="#7DA98E" opacity=".6"/></svg>
+                            <svg width="7" height="7" viewBox="0 0 8 8" style="right:70px;bottom:54px;position:absolute"><circle cx="4" cy="4" r="3.2" fill="#9CB7A6" opacity=".7"/></svg>
+                            <!-- 梅花 × 2 -->
+                            <svg width="20" height="20" viewBox="0 0 20 20" style="left:58px;bottom:18px;position:absolute"><g transform="translate(10,10)"><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".85"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".85" transform="rotate(72)"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".85" transform="rotate(144)"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".85" transform="rotate(216)"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".85" transform="rotate(288)"/><circle r="1.5" fill="#D4A538"/></g></svg>
+                            <svg width="16" height="16" viewBox="0 0 20 20" style="right:52px;bottom:22px;position:absolute"><g transform="translate(10,10)"><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#D88898" opacity=".8"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#D88898" opacity=".8" transform="rotate(72)"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#D88898" opacity=".8" transform="rotate(144)"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#D88898" opacity=".8" transform="rotate(216)"/><ellipse cx="0" cy="-5" rx="3" ry="4" fill="#D88898" opacity=".8" transform="rotate(288)"/><circle r="1.2" fill="#C89530"/></g></svg>
+                            <!-- 竹叶云纹 -->
+                            <svg width="28" height="16" viewBox="0 0 28 16" style="left:122px;bottom:26px;position:absolute"><path d="M0 8 Q6 0 14 4 Q22 0 28 8 Q22 12 14 10 Q6 12 0 8 Z" fill="#7DA98E" opacity=".7"/></svg>
                         </div>
+                        <div class="env2-flap">
+                            <svg width="10" height="10" viewBox="0 0 10 10" style="left:40px;top:16px;position:absolute"><polygon points="5,0 6,4 10,4 7,6 8,10 5,7 2,10 3,6 0,4 4,4" fill="#9CB7A6" opacity=".8"/></svg>
+                            <svg width="8" height="8" viewBox="0 0 10 10" style="right:40px;top:18px;position:absolute"><polygon points="5,0 6,4 10,4 7,6 8,10 5,7 2,10 3,6 0,4 4,4" fill="#A8C4B5" opacity=".7"/></svg>
+                            <svg width="7" height="7" viewBox="0 0 8 8" style="left:160px;top:28px;position:absolute"><circle cx="4" cy="4" r="3" fill="#C8D8CE" opacity=".7"/></svg>
+                            <svg width="14" height="14" viewBox="0 0 20 20" style="left:96px;top:34px;position:absolute"><g transform="translate(10,10)"><ellipse cx="0" cy="-4" rx="2.5" ry="3.2" fill="#E8A0B0" opacity=".8"/><ellipse cx="0" cy="-4" rx="2.5" ry="3.2" fill="#E8A0B0" opacity=".8" transform="rotate(72)"/><ellipse cx="0" cy="-4" rx="2.5" ry="3.2" fill="#E8A0B0" opacity=".8" transform="rotate(144)"/><ellipse cx="0" cy="-4" rx="2.5" ry="3.2" fill="#E8A0B0" opacity=".8" transform="rotate(216)"/><ellipse cx="0" cy="-4" rx="2.5" ry="3.2" fill="#E8A0B0" opacity=".8" transform="rotate(288)"/><circle r="1" fill="#D4A538"/></g></svg>
+                            <svg width="10" height="6" viewBox="0 0 28 16" style="right:72px;top:38px;position:absolute"><path d="M0 8 Q6 0 14 4 Q22 0 28 8 Q22 12 14 10 Q6 12 0 8 Z" fill="#8FBAA0" opacity=".6"/></svg>
+                        </div>
+                        <div class="env2-lace">
+                            <svg viewBox="0 0 340 18" preserveAspectRatio="none">
+                                <path d="M0 8 Q8 0 16 8 Q24 16 32 8 Q40 0 48 8 Q56 16 64 8 Q72 0 80 8 Q88 16 96 8 Q104 0 112 8 Q120 16 128 8 Q136 0 144 8 Q152 16 160 8 Q168 0 176 8 Q184 16 192 8 Q200 0 208 8 Q216 16 224 8 Q232 0 240 8 Q248 16 256 8 Q264 0 272 8 Q280 16 288 8 Q296 0 304 8 Q312 16 320 8 Q328 0 340 8"
+                                    stroke="#FAF5EC" stroke-width="1.2" fill="none" opacity=".85"/>
+                                <g fill="#FAF5EC" opacity=".65">
+                                    <circle cx="8" cy="8" r="1.2"/><circle cx="24" cy="8" r="1.2"/><circle cx="40" cy="8" r="1.2"/>
+                                    <circle cx="56" cy="8" r="1.2"/><circle cx="72" cy="8" r="1.2"/><circle cx="88" cy="8" r="1.2"/>
+                                    <circle cx="104" cy="8" r="1.2"/><circle cx="120" cy="8" r="1.2"/><circle cx="136" cy="8" r="1.2"/>
+                                    <circle cx="152" cy="8" r="1.2"/><circle cx="168" cy="8" r="1.2"/><circle cx="184" cy="8" r="1.2"/>
+                                    <circle cx="200" cy="8" r="1.2"/><circle cx="216" cy="8" r="1.2"/><circle cx="232" cy="8" r="1.2"/>
+                                    <circle cx="248" cy="8" r="1.2"/><circle cx="264" cy="8" r="1.2"/><circle cx="280" cy="8" r="1.2"/>
+                                    <circle cx="296" cy="8" r="1.2"/><circle cx="312" cy="8" r="1.2"/><circle cx="328" cy="8" r="1.2"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="env2-seal"><div class="env2-seal-inner">梦</div></div>
+                        <div class="env2-stamp">
+                            <div class="st-t">DREAM ANGLE</div>
+                            <div class="st-b">慢邮</div>
+                            <div class="st-d" id="env-view-stamp-date"></div>
+                        </div>
+                    </div>
+
+                    <!-- 折好的信纸 -->
+                    <div class="env-fold-wrap" onclick="window.__letterTapSheet(event)">
+                        <div class="env-folded-sheet">
+                            <div class="env-bands">
+                                <div class="env-band-top">
+                                    <svg width="340" height="54" viewBox="0 0 340 54" preserveAspectRatio="none" style="position:absolute;inset:0">
+                                        <g transform="translate(40,14)">
+                                            <circle r="12" fill="#9CB7A6" opacity=".35"/>
+                                            <circle r="8" fill="#C8D8CE" opacity=".55"/>
+                                            <circle r="4" fill="#F2F7F3" opacity=".7"/>
+                                        </g>
+                                        <g transform="translate(82,14)">
+                                            <g transform="translate(10,10)">
+                                                <ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".9"/>
+                                                <ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".9" transform="rotate(72)"/>
+                                                <ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".9" transform="rotate(144)"/>
+                                                <ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".9" transform="rotate(216)"/>
+                                                <ellipse cx="0" cy="-5" rx="3" ry="4" fill="#E8A0B0" opacity=".9" transform="rotate(288)"/>
+                                                <circle r="1.5" fill="#D4A538"/>
+                                            </g>
+                                        </g>
+                                        <g transform="translate(118,18)" stroke="#C8D8CE" stroke-width="1.4" fill="none" opacity=".9">
+                                            <path d="M0 10 Q4 4 10 6 Q14 2 20 6 Q26 4 30 10 Q34 6 38 10"/>
+                                        </g>
+                                        <g transform="translate(162,14)">
+                                            <path d="M0 16 Q8 2 16 8 Q8 12 0 16 Z" fill="#7DA98E"/>
+                                        </g>
+                                        <g transform="translate(194,14)" stroke="#9CB7A6" stroke-width=".7" fill="none">
+                                            <path d="M6 8 C2 2, 0 8, 6 14"/>
+                                            <path d="M6 8 C10 2, 12 8, 6 14"/>
+                                            <path d="M6 8 C3 10, 0 12, 6 14"/>
+                                            <path d="M6 8 C9 10, 12 12, 6 14"/>
+                                            <line x1="6" y1="4" x2="6" y2="14" stroke="#7DA98E" stroke-width=".9"/>
+                                        </g>
+                                        <circle cx="240" cy="26" r="3" fill="#9CB7A6" opacity=".8"/>
+                                        <circle cx="260" cy="18" r="2.2" fill="#A8C4B5" opacity=".75"/>
+                                        <circle cx="274" cy="34" r="2.8" fill="#7DA98E" opacity=".7"/>
+                                        <path d="M0 52 Q8 44 16 52 Q24 60 32 52 Q40 44 48 52 Q56 60 64 52 Q72 44 80 52 Q88 60 96 52 Q104 44 112 52 Q120 60 128 52 Q136 44 144 52 Q152 60 160 52 Q168 44 176 52 Q184 60 192 52 Q200 44 208 52 Q216 60 224 52 Q232 44 240 52 Q248 60 256 52 Q264 44 272 52 Q280 60 288 52 Q296 44 304 52 Q312 60 320 52 Q328 44 340 52"
+                                            stroke="#9CB7A6" stroke-width="1.2" fill="none" opacity=".9"/>
+                                    </svg>
+                                </div>
+                                <div class="env-band-bot"></div>
+                            </div>
+                            <div class="env-fold-mark env-fold-m1"></div>
+                            <div class="env-fold-mark env-fold-m2"></div>
+                            <div class="env-fseg env-fseg-t"></div>
+                            <div class="env-fseg env-fseg-m"></div>
+                            <div class="env-fseg env-fseg-b"></div>
+                            <!-- 稿纸 -->
+                            <div class="env-paper">
+                                <div class="env-body" id="env-body-letter"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 提示与控制 -->
+                    <div class="env-tip" id="env-tip-letter">① 点信封让它打开 ✉</div>
+                    <div class="env-ctrl hidden" id="env-ctrl-letter">
+                        <button onclick="window.__letterSkip()">跳过正文动画</button>
+                        <button onclick="window.__letterSkipToEnd()">重新播放</button>
                     </div>
                 </div>
             </div>
@@ -5034,11 +5218,15 @@
     <script src="js/message-status.js"></script>
     <script src="js/poke-upgrade.js"></script>
     <script src="js/easter-eggs.js"></script>
+    <script src="js/lock-screen.js"></script>
+    <script src="js/doodle-reply.js"></script>
     <script src="js/handwriting.js"></script>
     <script src="js/music-service.js"></script>
     <script src="js/state.js"></script>
     <script src="js/core.js"></script>
     <script src="js/home.js"></script>
+    <script src="js/bead.js"></script>
+    <script src="js/food.js"></script>
 
     <!-- == 功能模块 == -->
     <script src="js/features/mood.js"></script>
@@ -5050,7 +5238,6 @@
     <script src="js/features/call.js"></script>
     <script src="js/diary.js"></script>
     <script src="js/accounting.js"></script>
-    <script src="js/moyu.js"></script>
     <script src="js/features/map.js"></script>
 
     <!-- == 跳过入场承诺 & 教程 == -->
@@ -5061,7 +5248,6 @@
       } catch (_) {}
     </script>
     <!-- == 合并模块 == -->
-    <script src="js/games.js"></script>
     <script src="js/features.js"></script>
     <script src="js/data.js"></script>
     <script src="js/onboarding.js"></script>

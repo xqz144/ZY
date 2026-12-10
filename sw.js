@@ -4,7 +4,7 @@
  * 升级版本号（CACHE_NAME）即可触发用户端在下次打开时后台静默刷新缓存
  * —— 也就是"热更新"的基础。
  */
-const CACHE_NAME = 'mengjiao-v32';
+const CACHE_NAME = 'mengjiao-v67';
 
 const URLS_TO_CACHE = [
   // ======= 入口 =======
@@ -57,6 +57,7 @@ const URLS_TO_CACHE = [
   './css/extapp-unified.css',
   './css/glass.css',
   './css/home.css',
+  './css/lock-screen.css',
   './css/ledger.css',
   './css/map.css',
   './css/moments.css',
@@ -75,8 +76,17 @@ const URLS_TO_CACHE = [
   './js/data.js',
   './js/diary.js',
   './js/features.js',
+  './js/chat-games.js',
+  './js/weibo.js',
+  './js/x-status.js',
+  './js/x-companion.js',
+  './js/x-dating.js',
+  './js/bead.js',
+  './js/food.js',
+  './js/mj-phone.js',
   './js/games.js',
   './js/home.js',
+  './js/lock-screen.js',
   './js/ledger.js',
   './js/listeners.js',
   './js/moments.js',

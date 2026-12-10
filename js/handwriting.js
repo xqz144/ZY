@@ -35,11 +35,24 @@
     }
 
     function resizeCanvas() {
-        if (!canvas) return;
+        if (!canvas || !ctx) return;
+        var dpr = window.devicePixelRatio || 1;
         var rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width * (window.devicePixelRatio || 1);
-        canvas.height = rect.height * (window.devicePixelRatio || 1);
-        ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+        // modal 隐藏时 rect 为 0，跳过；等 modal 显示后再调用
+        if (rect.width === 0 || rect.height === 0) return;
+        // 先重置 transform，再设尺寸（设 width/height 会清空 transform）
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.scale(dpr, dpr);
+    }
+
+    function getLogicalSize() {
+        var dpr = window.devicePixelRatio || 1;
+        return {
+            w: canvas.width / dpr,
+            h: canvas.height / dpr
+        };
     }
 
     function getPos(e) {
@@ -87,27 +100,56 @@
 
     function clearCanvas() {
         if (!ctx || !canvas) return;
+        var s = getLogicalSize();
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, s.w, s.h);
         history = [];
     }
 
     function undo() {
         if (history.length === 0 || !ctx) return;
         var last = history.pop();
+        var s = getLogicalSize();
         var img = new Image();
         img.onload = function () {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width / (window.devicePixelRatio || 1), canvas.height / (window.devicePixelRatio || 1));
+            ctx.fillRect(0, 0, s.w, s.h);
+            ctx.drawImage(img, 0, 0, s.w, s.h);
         };
         img.src = last;
     }
 
+    // 梦角收到涂鸦后的文字反应
+    var DOODLE_REACTIONS = [
+        '哇，你画的好可爱！',
+        '这是画给我的吗？好喜欢💕',
+        '你怎么这么会画呀～',
+        '收到你的画啦，开心～',
+        '你画的我都要收藏起来！',
+        '哼哼，收到你的心意啦',
+        '画得真好，我也要画一个给你！'
+    ];
+
+    function showTyping(name) {
+        var tiWrapper = document.getElementById('typing-indicator-wrapper');
+        var tiLabel = document.getElementById('typing-indicator-label');
+        var tiAvatar = document.getElementById('typing-indicator-avatar');
+        if (tiLabel) tiLabel.textContent = (name || '对方') + ' 正在输入';
+        if (tiWrapper) {
+            var inputArea = document.querySelector('.input-area-wrapper');
+            if (inputArea) tiWrapper.style.bottom = inputArea.offsetHeight + 'px';
+            tiWrapper.style.display = 'block';
+        }
+        var chat = document.getElementById('chat-container') || document.querySelector('.main-chat-area');
+        if (chat) chat.scrollTop = chat.scrollHeight;
+    }
+    function hideTyping() {
+        var tiWrapper = document.getElementById('typing-indicator-wrapper');
+        if (tiWrapper) tiWrapper.style.display = 'none';
+    }
+
     function send() {
         if (!canvas) return;
-        // 检查画布是否为空（全白）
         var dataUrl = canvas.toDataURL('image/png');
         // 关闭弹窗
         var modal = document.getElementById('handwriting-modal');
@@ -126,6 +168,50 @@
         } catch (e) { console.error('[手写] 发送失败:', e); }
         // 清空画布
         clearCanvas();
+
+        // ── 梦角收到涂鸦后的反应 ──
+        var partnerName = (window.settings && window.settings.partnerName) || '对方';
+        showTyping(partnerName);
+
+        var textDelay = 1500 + Math.random() * 1500;
+        setTimeout(function () {
+            hideTyping();
+            var reaction = DOODLE_REACTIONS[Math.floor(Math.random() * DOODLE_REACTIONS.length)];
+            if (typeof addMessage === 'function') {
+                addMessage({
+                    id: Date.now(),
+                    sender: partnerName,
+                    text: reaction,
+                    timestamp: new Date(),
+                    status: 'received',
+                    favorited: false,
+                    type: 'normal'
+                });
+            }
+            if (typeof playSound === 'function') playSound('message');
+
+            // 50% 概率回一张程序化涂鸦
+            if (Math.random() < 0.5 && typeof window.generateDoodle === 'function') {
+                showTyping(partnerName);
+                var doodleDelay = 1500 + Math.random() * 1500;
+                setTimeout(function () {
+                    hideTyping();
+                    window.generateDoodle(partnerName).then(function (doodleUrl) {
+                        if (typeof addMessage === 'function') {
+                            addMessage({
+                                id: Date.now() + 1,
+                                image: doodleUrl,
+                                sender: partnerName,
+                                timestamp: new Date(),
+                                status: 'received',
+                                type: 'image'
+                            });
+                        }
+                        if (typeof playSound === 'function') playSound('message');
+                    }).catch(function () {});
+                }, doodleDelay);
+            }
+        }, textDelay);
     }
 
     function openModal() {
@@ -133,7 +219,11 @@
         var modal = document.getElementById('handwriting-modal');
         if (modal && typeof window.showModal === 'function') {
             window.showModal(modal);
-            setTimeout(function () { ensureCanvas(); clearCanvas(); }, 100);
+            // modal 显示后 canvas 才有真实尺寸，必须重新 resize（ensureCanvas 有缓存，不会重新调）
+            setTimeout(function () {
+                resizeCanvas();
+                clearCanvas();
+            }, 100);
         }
     }
 
@@ -198,8 +288,9 @@
                 var data = canvas.toDataURL();
                 resizeCanvas();
                 clearCanvas();
+                var s = getLogicalSize();
                 var img = new Image();
-                img.onload = function () { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+                img.onload = function () { ctx.drawImage(img, 0, 0, s.w, s.h); };
                 img.src = data;
             }
         });

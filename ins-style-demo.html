@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>梦角 · ins 清透毛玻璃 小样</title>
+<style>
+  :root{
+    --ink:#2B2A2E;
+    --ink-2:#6E6A70;
+    --ink-3:#9C979E;
+    /* 默认：樱花（马卡龙浅粉） */
+    --accent-1:#F5D3DC;
+    --accent-2:#E8AAB9;
+    --accent-soft:#FBEFF2;
+    --accent-ink:#6B4651;
+    --accent-glow:rgba(232,170,185,.35);
+    --sky:#A9C3DC;
+    --mint:#B7CFBF;
+    --glass:rgba(255,255,255,.52);
+    --glass-strong:rgba(255,255,255,.68);
+    --glass-line:rgba(255,255,255,.72);
+    --shadow:0 12px 40px rgba(58,62,86,.10);
+    --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+
+  /* 马卡龙配色：低饱和、高明度 */
+  body[data-palette="sakura"]{--accent-1:#F5D3DC;--accent-2:#E8AAB9;--accent-soft:#FBEFF2;--accent-ink:#6B4651;--accent-glow:rgba(232,170,185,.32)}
+  body[data-palette="taro"]{--accent-1:#E4DCF5;--accent-2:#C3B3E2;--accent-soft:#F5F1FC;--accent-ink:#584A6E;--accent-glow:rgba(195,179,226,.32)}
+  body[data-palette="mint"]{--accent-1:#D6EEE3;--accent-2:#A7D8C2;--accent-soft:#EFF9F4;--accent-ink:#3F5B4E;--accent-glow:rgba(167,216,194,.32)}
+  body[data-palette="cream"]{--accent-1:#F8EDC9;--accent-2:#EAD59A;--accent-soft:#FCF7E7;--accent-ink:#5E5136;--accent-glow:rgba(234,213,154,.34)}
+  body[data-palette="peach"]{--accent-1:#FADFD3;--accent-2:#EDB49E;--accent-soft:#FDF3EE;--accent-ink:#66473C;--accent-glow:rgba(237,180,158,.32)}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font:400 14px/1.65 var(--font);color:var(--ink);
+    background:linear-gradient(160deg,#F8F0EA 0%,#EDF2F8 48%,#E8F0EA 100%);
+    overflow-x:hidden;
+  }
+  .blob{position:fixed;border-radius:50%;filter:blur(80px);opacity:.55;pointer-events:none;z-index:0}
+  .b1{width:460px;height:460px;left:-120px;top:-100px;background:#FBD9C7}
+  .b2{width:520px;height:520px;right:-160px;top:40px;background:#CFE2F6}
+  .b3{width:420px;height:420px;left:32%;bottom:-180px;background:#D4E8DA}
+
+  .stage{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:44px 24px 80px;display:flex;flex-direction:column;align-items:center;gap:24px}
+  .head{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+  .intro{font-size:12px;color:var(--ink-3);letter-spacing:.08em;white-space:nowrap}
+  .main{display:flex;gap:40px;align-items:flex-start;justify-content:center;width:100%}
+  .palettes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .pal{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.82);background:rgba(255,255,255,.44);color:#5F5A60;
+    font:500 12px/1 var(--font);letter-spacing:.02em;
+    backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
+    box-shadow:0 4px 14px rgba(58,62,86,.06);transition:background .18s ease,box-shadow .18s ease,transform .18s ease}
+  .pal:hover{background:rgba(255,255,255,.62)}
+  .pal:active{transform:scale(.96)}
+  .pal.on{background:rgba(255,255,255,.82);box-shadow:0 6px 18px rgba(58,62,86,.12);color:#3C383D}
+  .pal i{width:14px;height:14px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+
+  /* ---------- 手机 ---------- */
+  .phone{
+    --p-ink:#2B2A2E;
+    --p-ink-2:#6C686E;
+    --p-glass:rgba(255,255,255,.50);
+    --p-glass-2:rgba(255,255,255,.68);
+    --p-line:rgba(255,255,255,.72);
+    --p-shadow:0 10px 30px rgba(60,64,90,.12);
+    width:376px;flex:none;border-radius:46px;padding:10px;
+    background:linear-gradient(160deg,#3A3A40,#1F1F24);
+    box-shadow:0 40px 90px rgba(40,44,60,.30),0 2px 0 rgba(255,255,255,.18) inset;
+  }
+  .phone[data-night="true"]{
+    --p-ink:#F4F2EF;
+    --p-ink-2:#B9B5BC;
+    --p-glass:rgba(26,28,34,.46);
+    --p-glass-2:rgba(30,32,38,.62);
+    --p-line:rgba(255,255,255,.16);
+    --p-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  .screen{position:relative;height:742px;border-radius:38px;overflow:hidden;background:#EBEEF3}
+  .wall{position:absolute;inset:0;transition:opacity .35s ease}
+  .wall.day{
+    background:
+      radial-gradient(90% 70% at 12% 6%, #FCE3D3 0%, rgba(252,227,211,0) 62%),
+      radial-gradient(80% 60% at 92% 16%, #D6E6F7 0%, rgba(214,230,247,0) 66%),
+      radial-gradient(110% 80% at 46% 100%, #D9EADD 0%, rgba(217,234,221,0) 72%),
+      linear-gradient(165deg,#F9F2EC,#EDF2F8 55%,#E9F1EB);
+  }
+  .wall.night{
+    opacity:0;
+    background:
+      radial-gradient(90% 70% at 14% 8%, #4A3A46 0%, rgba(74,58,70,0) 62%),
+      radial-gradient(85% 65% at 90% 18%, #2F3B52 0%, rgba(47,59,82,0) 66%),
+      radial-gradient(120% 90% at 50% 100%, #25333A 0%, rgba(37,51,58,0) 74%),
+      linear-gradient(170deg,#2A2830,#232A36 58%,#1F2A2B);
+  }
+  .phone[data-night="true"] .wall.night{opacity:1}
+
+  .status{position:relative;display:flex;justify-content:space-between;align-items:center;padding:14px 26px 4px;color:var(--p-ink);font-size:12px;font-weight:600;letter-spacing:.02em}
+  .status .right{display:flex;gap:5px;align-items:center;opacity:.9}
+
+  .app{position:relative;height:calc(100% - 34px);padding:8px 18px 0;display:flex;flex-direction:column;gap:12px;color:var(--p-ink)}
+
+  .top{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 0}
+  .hello .d{font-size:11px;color:var(--p-ink-2);letter-spacing:.06em}
+  .hello .t{font-size:21px;font-weight:600;letter-spacing:.01em;line-height:1.35}
+  .tools{display:flex;gap:8px;align-items:center}
+  .avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--p-ink);
+    background:var(--p-glass-2);border:1px solid var(--p-line);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:var(--p-shadow)}
+  .iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--p-ink);
+    background:var(--p-glass);border:1px solid var(--p-line);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:var(--p-shadow);transition:transform .15s ease,background .15s ease}
+  .iconbtn:hover{background:var(--p-glass-2)}
+  .iconbtn:active{transform:scale(.94)}
+
+  .glass{background:var(--p-glass);border:1px solid var(--p-line);border-radius:26px;
+    backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);
+    box-shadow:var(--p-shadow)}
+
+  .hero{padding:18px;display:flex;flex-direction:column;gap:12px}
+  .hero .row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .hero .k{font-size:11px;color:var(--p-ink-2);letter-spacing:.08em;text-transform:uppercase}
+  .hero h3{margin:2px 0 0;font-size:17px;font-weight:600}
+  .hero p{margin:0;font-size:12px;color:var(--p-ink-2)}
+  .ring{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 12px/1 var(--mono);
+    background:conic-gradient(var(--accent-2) 0 42%,rgba(255,255,255,.45) 42% 100%);position:relative}
+  .ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--p-glass-2);backdrop-filter:blur(10px)}
+  .ring b{position:relative;z-index:1;color:var(--p-ink);font:600 11px/1 var(--mono)}
+  .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.45);overflow:hidden}
+  .bar i{display:block;height:100%;width:42%;border-radius:99px;background:linear-gradient(90deg,var(--accent-1),var(--accent-2))}
+  .hero .bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .cta{border:0;cursor:pointer;color:var(--accent-ink);font:600 13px/1 var(--font);padding:11px 18px;border-radius:99px;
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));box-shadow:0 10px 24px var(--accent-glow);transition:transform .15s ease}
+  .cta:active{transform:scale(.96)}
+
+  .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .q{padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border-radius:22px;color:var(--p-ink);transition:transform .15s ease}
+  .q:active{transform:scale(.96)}
+  .q .ic{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;background:var(--p-glass-2);border:1px solid var(--p-line)}
+  .q span{font-size:11px;letter-spacing:.03em;color:var(--p-ink-2)}
+
+  .feed{padding:12px;display:flex;gap:12px;align-items:center;border-radius:24px}
+  .thumb{width:74px;height:74px;border-radius:18px;flex:none;position:relative;overflow:hidden;
+    background:radial-gradient(80% 80% at 30% 25%,var(--accent-1) 0%,rgba(255,255,255,0) 70%),
+               radial-gradient(90% 90% at 78% 78%,#CDE2F2 0%,rgba(205,226,242,0) 72%),linear-gradient(150deg,var(--accent-soft),#E7EEF6)}
+  .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%)}
+  .phone[data-night="true"] .thumb{filter:brightness(.82) saturate(.9)}
+  .feed .txt{flex:1;min-width:0}
+  .feed .t{font-size:13px;font-weight:600}
+  .feed .s{font-size:11px;color:var(--p-ink-2);margin-top:2px}
+  .feed .meta{display:flex;gap:10px;margin-top:8px;font-size:10px;color:var(--p-ink-2);letter-spacing:.04em}
+  .heart{margin-left:auto;color:var(--accent-ink);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--p-glass-2);border:1px solid var(--p-line)}
+
+  .tabbar{margin-top:auto;margin-bottom:14px;display:flex;justify-content:space-around;align-items:center;padding:8px;border-radius:26px}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 12px;border-radius:18px;cursor:pointer;color:var(--p-ink-2);font-size:10px;letter-spacing:.03em;background:transparent;border:0;transition:background .18s ease,color .18s ease}
+  .tab.on{color:var(--p-ink);background:var(--p-glass-2)}
+  .tab svg{opacity:.85}
+
+  /* ---------- 右侧组件小样 ---------- */
+  .lab{width:340px;flex:none;display:flex;flex-direction:column;gap:14px}
+  .lab h1{font-size:22px;font-weight:600;margin:0;letter-spacing:.01em}
+  .lab .lead{margin:0;color:var(--ink-2);font-size:13px}
+  .swatch{border-radius:26px;padding:16px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(80% 70% at 10% 8%, #FBE0D2 0%, rgba(251,224,210,0) 60%),
+      radial-gradient(80% 70% at 92% 22%, #D8E7F8 0%, rgba(216,231,248,0) 62%),
+      radial-gradient(100% 90% at 50% 100%, #D9EBDD 0%, rgba(217,235,221,0) 70%),
+      linear-gradient(160deg,#F9F3EE,#ECF2F8 60%,#E9F1EB);
+    display:flex;flex-direction:column;gap:12px}
+  .gcard{background:var(--glass);border:1px solid var(--glass-line);border-radius:20px;padding:14px 16px;
+    backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);box-shadow:var(--shadow)}
+  .gcard .k{font-size:11px;color:var(--ink-3);letter-spacing:.06em}
+  .gcard .v{font-size:15px;font-weight:600;margin-top:2px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+  .pbtn{border:0;cursor:pointer;font:600 13px/1 var(--font);padding:12px 18px;border-radius:99px;color:var(--accent-ink);
+    background:linear-gradient(135deg,var(--accent-1),var(--accent-2));box-shadow:0 10px 24px var(--accent-glow)}
+  .sbtn{border:1px solid var(--glass-line);background:var(--glass);color:var(--ink);cursor:pointer;font:500 13px/1 var(--font);padding:12px 18px;border-radius:99px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .input{display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--glass-line);border-radius:16px;padding:11px 14px;color:var(--ink-3);font-size:13px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .bubbles{display:flex;flex-direction:column;gap:8px}
+  .bb{max-width:82%;padding:10px 13px;border-radius:18px;font-size:13px;line-height:1.55;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .bb.them{background:var(--glass-strong);border:1px solid var(--glass-line);border-bottom-left-radius:6px;align-self:flex-start;color:var(--ink)}
+  .bb.me{background:linear-gradient(135deg,var(--accent-1),var(--accent-2));border:1px solid rgba(255,255,255,.5);border-bottom-right-radius:6px;align-self:flex-end;color:var(--accent-ink)}
+  .toast{display:flex;align-items:center;gap:8px;background:rgba(43,42,46,.72);color:#fff;font-size:12px;padding:10px 14px;border-radius:99px;align-self:flex-start;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .tags{display:flex;gap:8px;flex-wrap:wrap}
+  .tag{font-size:11px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.5);border:1px solid var(--glass-line);color:var(--ink-2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+
+  .notes{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);border-radius:20px;padding:16px 18px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-size:12.5px;line-height:1.8;color:var(--ink-2)}
+  .notes b{color:var(--ink);font-weight:600}
+  .notes ul{margin:6px 0 0;padding-left:18px}
+  .notes li{margin:2px 0}
+
+  @media (max-width:880px){
+    .stage{padding:32px 16px 60px;gap:20px}
+    .main{flex-direction:column;align-items:center;gap:28px}
+    .phone{width:min(376px,94vw)}
+    .lab{width:min(420px,94vw)}
+    .intro{white-space:normal;text-align:center;width:92%}
+  }
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="stage">
+  <div class="head">
+    <div class="intro">INS 风小样 · 清透 / 毛玻璃 / 马卡龙</div>
+    <div class="palettes" id="palettes">
+      <button class="pal on" data-pal="sakura"><i style="background:linear-gradient(135deg,#F5D3DC,#E8AAB9)"></i>樱花</button>
+      <button class="pal" data-pal="taro"><i style="background:linear-gradient(135deg,#E4DCF5,#C3B3E2)"></i>香芋</button>
+      <button class="pal" data-pal="mint"><i style="background:linear-gradient(135deg,#D6EEE3,#A7D8C2)"></i>薄荷</button>
+      <button class="pal" data-pal="cream"><i style="background:linear-gradient(135deg,#F8EDC9,#EAD59A)"></i>奶油</button>
+      <button class="pal" data-pal="peach"><i style="background:linear-gradient(135deg,#FADFD3,#EDB49E)"></i>蜜桃</button>
+    </div>
+  </div>
+
+  <div class="main">
+  <div class="phone" id="phone" data-night="false">
+    <div class="screen">
+      <div class="wall day"></div>
+      <div class="wall night"></div>
+
+      <div class="status">
+        <span>9:41</span>
+        <span class="right">
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1 8.5C3 6 5.5 4.5 8 4.5s5 1.5 7 4"/><circle cx="8" cy="9.4" r="1" fill="currentColor" stroke="none"/></svg>
+          <svg width="20" height="11" viewBox="0 0 20 11" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1.5" width="15" height="8" rx="2.4"/><rect x="2.6" y="3.1" width="9" height="4.8" rx="1.2" fill="currentColor" stroke="none"/><path d="M18 4v3" stroke-linecap="round"/></svg>
+        </span>
+      </div>
+
+      <div class="app">
+        <div class="top">
+          <div class="hello">
+            <div class="d">11月22日 · 周六</div>
+            <div class="t">晚上好，YU</div>
+          </div>
+          <div class="tools">
+            <button class="iconbtn" id="nightBtn" aria-label="切换夜间模式">
+              <svg id="nightIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+            </button>
+            <div class="avatar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero glass">
+          <div class="row">
+            <div>
+              <div class="k">Tonight</div>
+              <h3>和梦角一起拼豆</h3>
+              <p>夜行小猫 · 已拼 968 / 2304</p>
+            </div>
+            <div class="ring"><b>42%</b></div>
+          </div>
+          <div class="bar"><i></i></div>
+          <div class="bottom">
+            <span style="font-size:11px;color:var(--p-ink-2)">梦角在等你回来</span>
+            <button class="cta">继续拼</button>
+          </div>
+        </div>
+
+        <div class="quick">
+          <div class="q glass">
+            <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.4"/></svg></div>
+            <span>拼豆工坊</span>
+          </div>
+          <div class="q glass">
+            <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-3.2-6.4"/><path d="M20 4v5h-5"/></svg></div>
+            <span>聊两句</span>
+          </div>
+          <div class="q glass">
+            <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a1.5 1.5 0 0 1 1.5 1.5V20l-5-3-5 3-5-3V5.5A1.5 1.5 0 0 1 6 4Z"/><path d="M9 9h6"/></svg></div>
+            <span>手账</span>
+          </div>
+        </div>
+
+        <div class="feed glass">
+          <div class="thumb"></div>
+          <div class="txt">
+            <div class="t">今日份的梦角</div>
+            <div class="s">把昨天没拼完的小猫收个尾</div>
+            <div class="meta"><span>作品 12</span><span>连续 7 天</span></div>
+          </div>
+          <div class="heart">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9Z"/></svg>
+          </div>
+        </div>
+
+        <nav class="tabbar glass">
+          <button class="tab on" data-tab>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4v-9.5Z"/><path d="M9.5 20v-5h5v5"/></svg>
+            首页
+          </button>
+          <button class="tab" data-tab>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.4"/></svg>
+            拼豆
+          </button>
+          <button class="tab" data-tab>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5v-7Z"/></svg>
+            消息
+          </button>
+          <button class="tab" data-tab>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>
+            我的
+          </button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <aside class="lab">
+    <div>
+      <h1>玻璃组件</h1>
+      <p class="lead">同一套材质，放在不同底色上都成立。</p>
+    </div>
+
+    <div class="swatch">
+      <div class="gcard">
+        <div class="k">今日心情</div>
+        <div class="v">平静，想慢慢拼完一幅</div>
+      </div>
+      <div class="btnrow">
+        <button class="pbtn">继续拼</button>
+        <button class="sbtn">稍后再来</button>
+      </div>
+      <div class="input">说点什么给梦角…</div>
+      <div class="bubbles">
+        <div class="bb them">今晚想拼哪一幅？</div>
+        <div class="bb me">小猫那幅，差一点点了</div>
+      </div>
+      <div class="toast">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+        已保存到作品集
+      </div>
+      <div class="tags"><span class="tag">拼豆</span><span class="tag">连续 7 天</span><span class="tag">夜行小猫</span></div>
+    </div>
+
+    <div class="notes">
+      <b>实现要点</b>
+      <ul>
+        <li>玻璃：<span style="font-family:var(--mono);font-size:11px">rgba(255,255,255,.52)</span> + <span style="font-family:var(--mono);font-size:11px">backdrop-filter: blur(24px) saturate(1.45)</span></li>
+        <li>边框用半透明白，而不是灰色描边</li>
+        <li>背景要“有东西可透”，纯色底上玻璃会失效</li>
+        <li>马卡龙主色很浅，按钮和文字用深色 <span style="font-family:var(--mono);font-size:11px">#6B4651</span> 保证对比度</li>
+        <li>Android 13 WebView 支持；低端机或 3D 动画时降级为纯半透明，避免掉帧</li>
+      </ul>
+    </div>
+  </aside>
+  </div>
+</div>
+
+<script>
+  (function(){
+    var phone = document.getElementById('phone');
+    var btn = document.getElementById('nightBtn');
+    var icon = document.getElementById('nightIcon');
+
+    btn.addEventListener('click', function(){
+      var night = phone.getAttribute('data-night') === 'true';
+      phone.setAttribute('data-night', night ? 'false' : 'true');
+      icon.innerHTML = night
+        ? '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>'
+        : '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/>';
+    });
+
+    var tabs = document.querySelectorAll('.tab');
+    tabs.forEach(function(t){
+      t.addEventListener('click', function(){
+        tabs.forEach(function(x){ x.classList.remove('on'); });
+        t.classList.add('on');
+      });
+    });
+
+    var pals = document.querySelectorAll('.pal');
+    pals.forEach(function(p){
+      p.addEventListener('click', function(){
+        pals.forEach(function(x){ x.classList.remove('on'); });
+        p.classList.add('on');
+        document.body.setAttribute('data-palette', p.getAttribute('data-pal'));
+      });
+    });
+  })();
+</script>
+</body>
+</html>

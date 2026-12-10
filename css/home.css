@@ -39,12 +39,14 @@ body.home-active {
     display: flex;
 }
 
-/* ========== 顶部大卡片 - 背景覆盖整体 ========== */
-.hero-card {
+/* ========== 顶部大卡片 - 在一起天数 ========== */
+/* 用 ID 选择器提高优先级，避免被 extapp-unified.css 的 [class*="-card"] 通用皮肤覆盖 */
+#hero-card {
     border-radius: 24px;
     overflow: hidden;
-    min-height: 220px;
-    height: 240px; /* 固定高度，彻底避免内部元素造成"块"感 */
+    min-height: 200px;
+    height: 200px; /* 比原来略矮一点，配合天数显示更修长 */
+    background: rgba(var(--accent-color-rgb, 244, 166, 179), 0.12); /* 浅色纯色，跟随主题 */
     box-shadow:
 0 8px 32px rgba(0, 0, 0, 0.08),
 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
@@ -53,40 +55,54 @@ body.home-active {
     cursor: pointer;
 }
 
-/* 背景图 - 覆盖整个卡片，永远完整显示 */
-.hero-bg-full {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, #f5f0f9 0%, #faf8fb 50%, #f8f6f9 100%);
-    background-size: cover;
-    background-position: center center; /* 居中显示，不让顶部留白 */
-    z-index: 0;
-    transition: background 0.5s ease;
-}
-
-/* 统一的下半段渐变遮罩 —— 只在底部需要文字处提供柔和过渡，绝不挡图的主体部分 */
-.hero-card::after {
-    content: "";
+/* 在一起天数：占据原背景图的位置 */
+.hero-days {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
-    height: 48%;
-    background: linear-gradient(
-        180deg,
-        rgba(0, 0, 0, 0) 0%,
-        rgba(0, 0, 0, 0.12) 45%,
-        rgba(0, 0, 0, 0.42) 100%
-    );
+    top: 78px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    z-index: 3;
     pointer-events: none;
-    z-index: 2;
 }
 
-/* 双人头像 - 绝对定位到卡片竖直方向黄金分割点 */
+.hero-days-main {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.hero-days-num {
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: #3a3a3a;
+    font-variant-numeric: tabular-nums;
+}
+
+.hero-days-unit {
+    font-size: 15px;
+    font-weight: 500;
+    color: #6f6f6f;
+}
+
+.hero-days-label {
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 3px;
+    color: #9a9a9a;
+    padding-left: 3px;
+}
+
+/* 双人头像 - 绝对定位到卡片上沿 */
 .hero-avatars-float {
     position: absolute;
     left: 50%;
-    top: 52px;
+    top: 16px;
     transform: translateX(-50%);
     display: flex;
     justify-content: center;
@@ -94,26 +110,27 @@ body.home-active {
     z-index: 5;
 }
 
-/* 标题文字：绝对定位到底部，不使用任何容器块，背景完全靠 ::after 渐变 */
+/* 标题文字：绝对定位到底部，不使用任何容器块 */
 .hero-content-bottom {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 16px;
+    bottom: 12px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     z-index: 3;
     pointer-events: none; /* 不挡住卡片的自定义点击（事件冒泡） */
 }
 
 .hero-title {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 600;
+    line-height: 1.3;
     color: #3a3a3a; /* 默认：与 themePresets.default.title 一致 */
     letter-spacing: 1px;
-    margin-bottom: 6px;
+    margin-bottom: 2px;
 }
 
 .hero-subtitle {
@@ -133,8 +150,8 @@ body.home-active {
 }
 
 .hero-avatar {
-    width: 72px;
-    height: 72px;
+    width: 56px;
+    height: 56px;
     border-radius: 50%;
     border: 4px solid white;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
@@ -223,12 +240,95 @@ body.home-active {
     letter-spacing: 1px;
 }
 
+/* ========== 桌面小组件 ========== */
+#home-widgets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.home-widget {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 18px;
+    padding: 12px 14px;
+    min-height: 88px;
+    box-sizing: border-box;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.home-widget:active {
+    transform: scale(0.975);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.hw-head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.hw-icon {
+    font-size: 13px;
+    line-height: 1;
+}
+
+.hw-title {
+    font-size: 11px;
+    color: #9a9a9a;
+    letter-spacing: 1px;
+}
+
+.hw-value {
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #3a3a3a;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hw-value-quote {
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hw-unit {
+    font-size: 12px;
+    font-weight: 500;
+    color: #6f6f6f;
+}
+
+.hw-sub {
+    margin-top: auto;
+    font-size: 10px;
+    color: #a8a8a8;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* ========== 功能网格 ========== */
 .apps-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    padding: 4px 0;
+    /* 图标之间留点呼吸感，不贴着挤在一起 */
+    gap: 18px 14px;
+    padding: 6px 0;
 }
 
 /* ========== 翻页容器 ========== */
@@ -282,6 +382,9 @@ body.home-active {
     padding: 8px 4px;
     border-radius: 16px;
     transition: all 0.2s ease;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .app-item:active {
@@ -393,6 +496,223 @@ body.home-active {
     font-size: 11px;
     color: #8a8a8a;
     font-weight: 500;
+}
+
+/* ========== 长按抖动（真机整理态） ========== */
+@keyframes appJiggle {
+    0%   { transform: rotate(-1.5deg) translateY(0); }
+    50%  { transform: rotate(1.5deg) translateY(-1px); }
+    100% { transform: rotate(-1.5deg) translateY(0); }
+}
+
+.apps-pager.jiggle .app-item {
+    animation: appJiggle 0.3s ease-in-out infinite;
+    transform-origin: 50% 60%;
+}
+
+.apps-pager.jiggle .app-item:nth-child(2n) {
+    animation-delay: -0.1s;
+    animation-duration: 0.34s;
+}
+
+.apps-pager.jiggle .app-item:nth-child(3n) {
+    animation-delay: -0.18s;
+    animation-duration: 0.28s;
+}
+
+.apps-pager.jiggle .app-item.dragging {
+    animation: none;
+    transform: scale(1.12);
+    opacity: 0.92;
+}
+
+/* ========== 桌面文件夹 ========== */
+.folder-icon {
+    padding: 5px;
+    overflow: hidden;
+}
+
+.folder-preview {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 3px;
+    place-items: center;
+}
+
+.folder-preview .app-icon {
+    width: 100%;
+    height: 100%;
+    border-radius: 7px;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transform: none;
+}
+
+.folder-preview .app-icon svg,
+.folder-preview .app-icon i {
+    width: 14px !important;
+    height: 14px !important;
+    font-size: 13px !important;
+}
+
+.folder-preview .app-badge {
+    display: none !important;
+}
+
+.folder-body {
+    display: none;
+}
+
+.folder-empty {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    color: #c4bbcf;
+    font-size: 20px;
+}
+
+/* 拖到图标上停留时的合并高亮 */
+.folder-hover-target .app-icon {
+    box-shadow: 0 0 0 3px rgba(184, 169, 201, 0.9), 0 10px 26px rgba(184, 169, 201, 0.38);
+    transform: scale(1.08);
+}
+
+.folder-hover-target .app-icon::after {
+    content: '+';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 300;
+    color: #fff;
+    background: rgba(126, 106, 150, 0.5);
+    border-radius: 16px;
+}
+
+.folder-item:active .app-icon {
+    transform: scale(0.96);
+}
+
+/* ========== 文件夹弹层 ========== */
+.folder-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100010;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(40, 30, 50, 0.26);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.folder-overlay.show {
+    opacity: 1;
+    visibility: visible;
+}
+
+.folder-panel {
+    width: min(360px, 100%);
+    max-height: 76vh;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 18px 10px;
+    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 20px 60px rgba(80, 60, 100, 0.22);
+    transform: scale(0.92);
+    transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.folder-overlay.show .folder-panel {
+    transform: scale(1);
+}
+
+.folder-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px 12px;
+}
+
+.folder-name-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 16px;
+    font-weight: 600;
+    color: #5d4e6d;
+    padding: 4px 0;
+}
+
+.folder-edit-btn {
+    border: none;
+    background: rgba(184, 169, 201, 0.22);
+    color: #7a6a8c;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 14px;
+}
+
+.folder-apps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 8px;
+    overflow-y: auto;
+    padding: 6px 2px 10px;
+}
+
+.folder-apps-grid .app-item {
+    position: relative;
+}
+
+.folder-apps-grid .app-item.editing {
+    animation: appJiggle 0.3s ease-in-out infinite;
+}
+
+.folder-remove-btn {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -6px);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ff6b81;
+    color: #fff;
+    font-size: 15px;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    z-index: 2;
+}
+
+.folder-footer {
+    display: flex;
+    justify-content: center;
+    padding-top: 6px;
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.folder-dissolve-btn {
+    border: none;
+    background: transparent;
+    color: #e07587;
+    font-size: 13px;
+    padding: 10px 18px;
 }
 
 /* ========== 底部导航栏 - 毛玻璃效果 ========== */
@@ -1322,3 +1642,117 @@ body.dark-mode .home-notification-time,
 body.dark-mode .home-notification-app {
     color: #666;
 }
+
+/* ========== 桌面「微博热搜」页 ========== */
+#weibo-board {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 12px 12px 10px;
+    box-shadow: 0 6px 18px rgba(120, 90, 60, 0.08);
+    border: 1px solid rgba(255, 130, 0, 0.12);
+    margin: 2px 2px 0;
+}
+
+#weibo-board .wbb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px 8px;
+    border-bottom: 1px solid #f6f1ea;
+}
+
+#weibo-board .wbb-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #3a3a3a;
+    letter-spacing: 0.3px;
+}
+
+#weibo-board .wbb-edit {
+    border: none;
+    background: rgba(255, 130, 0, 0.1);
+    color: #ff8200;
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 11px;
+    cursor: pointer;
+}
+
+#weibo-board .wbb-edit:active {
+    opacity: 0.6;
+}
+
+#weibo-board .wbb-list {
+    padding: 2px 0 0;
+}
+
+#weibo-board .wbb-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 2px;
+    border-bottom: 1px solid #faf6f1;
+    cursor: pointer;
+}
+
+#weibo-board .wbb-row:last-child {
+    border-bottom: none;
+}
+
+#weibo-board .wbb-row:active {
+    opacity: 0.6;
+}
+
+#weibo-board .wbb-rank {
+    width: 15px;
+    flex-shrink: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #c7bcb0;
+    text-align: center;
+}
+
+#weibo-board .wbb-rank.top {
+    color: #ff5a1f;
+}
+
+#weibo-board .wbb-txt {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    color: #4a3f45;
+    line-height: 1.35;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#weibo-board .wbb-badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    color: #fff;
+    background: #ff8200;
+    border-radius: 3px;
+    padding: 1px 3px;
+    line-height: 12px;
+}
+
+#weibo-board .wbb-empty {
+    font-size: 12px;
+    color: #b0a79f;
+    text-align: center;
+    padding: 18px 0;
+}
+
+#weibo-board .wbb-more {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px 0 2px;
+    border: none;
+    border-top: 1px solid #f6f1ea;
+    background: none;
+    color: #ff8200;
+    font-size: 12px;
+    cursor: pointer;
+}
+

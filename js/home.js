@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 主页模块 - 同心账单
  * 负责主页的显示、自定义设置、功能导航等
  */
@@ -178,7 +178,8 @@
     function calculateTogetherDays(startDate) {
         let start;
         if (startDate) {
-            start = new Date(startDate);
+            // 按本地时区解析，避免 'YYYY-MM-DD' 被当成 UTC 导致每天 8 点才 +1
+            start = parseDateOnly(startDate) || new Date(startDate);
         } else {
             // 默认从会话开始第一天计算（从全局获取 sessionList）
             const sessions = typeof window.sessionList !== 'undefined' ? window.sessionList : 
@@ -192,14 +193,320 @@
                 start = new Date(); // 如果没有会话，从今天开始
             }
         }
+        // 统一按「本地零点」比较，跨天才会准确 +1
+        const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
         const today = new Date();
-        const diffTime = today - start;
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        return Math.max(0, diffDays + 1); // 至少为1天
+        const todayDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const diffDays = Math.round((todayDay - startDay) / 86400000);
+        return Math.max(1, diffDays + 1);
+    }
+
+    // ========== 主页卡片：在一起天数 ==========
+    let _heroDaysValue = '';
+
+    /** 用「在一起日期」算出天数并渲染到卡片上 */
+    function renderHeroDays() {
+        const numEl = document.getElementById('hero-days-num');
+        if (!numEl) return;
+        const startDate = (profileData.me && profileData.me.startDate) || '';
+        const days = String(calculateTogetherDays(startDate));
+        // 只有数字变了才写 DOM，跨天时立刻更新
+        if (days === _heroDaysValue) return;
+        _heroDaysValue = days;
+        numEl.textContent = days;
+    }
+
+    /** 每次时钟刷新都重算（内部已判重，不会频繁写 DOM） */
+    function refreshHeroDaysIfNeeded() {
+        renderHeroDays();
+    }
+
+    // ========== 桌面小组件 ==========
+    const WIDGET_DEFS = { anniv: '纪念日', quote: '每日一句', pet: '萌宠状态', msgs: '今日消息' };
+    // 默认只开两个，避免把应用网格挤出首屏
+    let enabledWidgets = ['anniv', 'msgs'];
+
+    // 字卡库为空时的兜底句子
+    const FALLBACK_QUOTES = [
+        '今天也想和你一起浪费时间。',
+        '喜欢你这件事，藏不住的。',
+        '风很轻，想你的时候更轻。',
+        '把今天的好心情分你一半。',
+        '你是我平凡日子里的小惊喜。',
+        '想牵着你的手，走很远的路。',
+        '有你在，普通的一天也会发光。',
+        '晚安之前，再想你一遍。'
+    ];
+
+    /** 解析 YYYY-MM-DD（按本地时区，避免 UTC 偏移） */
+    function parseDateOnly(str) {
+        if (!str) return null;
+        const parts = String(str).split('-');
+        if (parts.length < 3) return null;
+        const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    // ========== 聊天数据（字卡库 / 消息）异步读取 ==========
+    // 聊天数据存在 localforage（IndexedDB），键为 `${APP_PREFIX}${SESSION_ID}_xxx`
+    let _quotePool = FALLBACK_QUOTES;
+    let _todayMsgCount = 0;
+    let _chatDataAt = 0;
+    let _chatDataBusy = null;
+
+    /** 拼出当前会话的 localforage 键；SESSION_ID 未就绪时扫描兜底 */
+    async function readChatKey(base) {
+        const prefix = window.APP_PREFIX || 'CHAT_APP_V3_';
+        if (window.SESSION_ID) return prefix + window.SESSION_ID + '_' + base;
+        if (typeof localforage === 'undefined') return null;
+        try {
+            const keys = await localforage.keys();
+            const matched = keys.filter(k => typeof k === 'string' && k.slice(-(base.length + 1)) === '_' + base);
+            return matched.length ? matched[matched.length - 1] : null;
+        } catch (e) { return null; }
+    }
+
+    /** 按本地日期统计今天发了多少条消息 */
+    function countSameDayMessages(arr) {
+        const now = new Date();
+        return arr.filter(m => {
+            if (!m) return false;
+            const t = m.timestamp || m.ts || m.time;
+            if (!t) return false;
+            const d = new Date(t);
+            if (isNaN(d.getTime())) return false;
+            return d.getFullYear() === now.getFullYear() &&
+                d.getMonth() === now.getMonth() &&
+                d.getDate() === now.getDate();
+        }).length;
+    }
+
+    /** 重新读取字卡库与今日消息（60 秒内走缓存），完成后自动重渲染 */
+    function refreshChatData(force) {
+        if (typeof localforage === 'undefined') return Promise.resolve();
+        if (!force && Date.now() - _chatDataAt < 60000) return Promise.resolve();
+        if (_chatDataBusy) return _chatDataBusy;
+
+        _chatDataBusy = (async () => {
+            // 1) 每日一句：取字卡库
+            let replies = Array.isArray(window._customReplies) && window._customReplies.length
+                ? window._customReplies : null;
+            if (!replies) {
+                const key = await readChatKey('customReplies');
+                if (key) { try { replies = await localforage.getItem(key); } catch (e) {} }
+            }
+            if (Array.isArray(replies)) {
+                const list = replies
+                    .map(item => typeof item === 'string' ? item : (item && (item.text || item.content)))
+                    .filter(t => typeof t === 'string' && t.trim());
+                if (list.length > 0) _quotePool = list;
+            }
+
+            // 2) 今日消息：以当前会话聊天记录为准
+            let msgs = null;
+            const msgKey = await readChatKey('chatMessages');
+            if (msgKey) {
+                try {
+                    const stored = await localforage.getItem(msgKey);
+                    if (Array.isArray(stored)) msgs = stored;
+                } catch (e) {}
+            }
+            if (!msgs && Array.isArray(window.messages)) msgs = window.messages;
+            if (Array.isArray(msgs)) _todayMsgCount = countSameDayMessages(msgs);
+
+            if (window.SESSION_ID) _chatDataAt = Date.now();
+        })().catch(() => {}).then(() => {
+            _chatDataBusy = null;
+            renderHomeWidgets();
+        });
+        return _chatDataBusy;
+    }
+
+    /** 读取每日一句（来自字卡库，空则用兜底） */
+    function readQuotePool() {
+        return _quotePool && _quotePool.length ? _quotePool : FALLBACK_QUOTES;
+    }
+
+    /** 统计今天的聊天消息条数 */
+    function countTodayMessages() {
+        return _todayMsgCount;
+    }
+
+    /** 小组件线性图标（替换 emoji） */
+    const hwSvg = (paths) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+    const HW_ICONS = {
+        anniv: hwSvg('<path d="M4 20h16"/><path d="M5 20v-5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5"/><path d="M12 13V9"/><path d="M12 9c1 0 1.5-.7 1.5-1.5S12 5 12 5s-1.5 1-1.5 2.5S11 9 12 9Z"/>'),
+        quote: hwSvg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>'),
+        pet: hwSvg('<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>'),
+        msgs: hwSvg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>')
+    };
+
+    /** 生成一张小组件卡片 */
+    function createWidget(key, icon, title, value, unit, sub, onClick) {
+        const card = document.createElement('div');
+        card.className = 'home-widget';
+        card.dataset.widget = key;
+
+        const head = document.createElement('div');
+        head.className = 'hw-head';
+        const iconEl = document.createElement('span');
+        iconEl.className = 'hw-icon';
+        iconEl.innerHTML = icon;
+        const titleEl = document.createElement('span');
+        titleEl.className = 'hw-title';
+        titleEl.textContent = title;
+        head.appendChild(iconEl);
+        head.appendChild(titleEl);
+
+        const valueEl = document.createElement('div');
+        valueEl.className = 'hw-value' + (key === 'quote' ? ' hw-value-quote' : '');
+        valueEl.textContent = value;
+        if (unit) {
+            const unitEl = document.createElement('span');
+            unitEl.className = 'hw-unit';
+            unitEl.textContent = ' ' + unit;
+            valueEl.appendChild(unitEl);
+        }
+
+        const subEl = document.createElement('div');
+        subEl.className = 'hw-sub';
+        subEl.textContent = sub || '';
+
+        card.appendChild(head);
+        card.appendChild(valueEl);
+        card.appendChild(subEl);
+        if (typeof onClick === 'function') card.addEventListener('click', onClick);
+        return card;
+    }
+
+    function buildAnnivWidget() {
+        const startDate = (profileData.me && profileData.me.startDate) || '';
+        const start = parseDateOnly(startDate);
+        if (!start) {
+            return createWidget('anniv', HW_ICONS.anniv, '纪念日', '--', '', '点击设置在一起日期', () => {
+                if (typeof window.showProfile === 'function') window.showProfile('me');
+            });
+        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let next = new Date(today.getFullYear(), start.getMonth(), start.getDate());
+        if (next.getTime() < today.getTime()) {
+            next = new Date(today.getFullYear() + 1, start.getMonth(), start.getDate());
+        }
+        const diff = Math.round((next.getTime() - today.getTime()) / 86400000);
+        const years = next.getFullYear() - start.getFullYear();
+        const value = diff === 0 ? '就是今天' : String(diff);
+        const unit = diff === 0 ? '' : '天后';
+        const dateText = (next.getMonth() + 1) + '月' + next.getDate() + '日';
+        const sub = years > 0 ? (years + ' 周年 · ' + dateText) : dateText;
+        return createWidget('anniv', HW_ICONS.anniv, '纪念日', value, unit, sub, () => {
+            window.openApp('sweet-new');
+        });
+    }
+
+    function buildQuoteWidget() {
+        const pool = readQuotePool();
+        const now = new Date();
+        const startOfYear = new Date(now.getFullYear(), 0, 0);
+        const dayOfYear = Math.floor((now.getTime() - startOfYear.getTime()) / 86400000);
+        const text = pool[Math.max(0, dayOfYear) % pool.length];
+        return createWidget('quote', HW_ICONS.quote, '每日一句', text, '', '字卡库 · 点击查看', () => {
+            window.openApp('cards');
+        });
+    }
+
+    function buildPetWidget() {
+        let data = null;
+        try { data = JSON.parse(localStorage.getItem('pixelPetGame') || 'null'); } catch (e) {}
+        const pet = data && data.pets && data.currentPet ? data.pets[data.currentPet] : null;
+        if (!pet) {
+            return createWidget('pet', HW_ICONS.pet, '萌宠状态', '还没养', '', '点击去萌宠屋看看', () => {
+                window.openApp('pet');
+            });
+        }
+        const lv = pet.level || 1;
+        const mood = pet.stats && typeof pet.stats.mood === 'number' ? pet.stats.mood : 80;
+        const moodText = mood >= 85 ? '心情超好' : mood >= 60 ? '心情不错' : mood >= 35 ? '有点蔫' : '需要陪伴';
+        return createWidget('pet', HW_ICONS.pet, pet.name || '萌宠', 'Lv.' + lv, '', moodText, () => {
+            window.openApp('pet');
+        });
+    }
+
+    function buildMsgsWidget() {
+        const count = countTodayMessages();
+        return createWidget('msgs', HW_ICONS.msgs, '今日消息', String(count), '条',
+            count > 0 ? '今天和 TA 的对话' : '今天还没聊天', () => {
+                window.openApp('chat');
+            });
+    }
+
+    /** 按启用列表渲染小组件 */
+    function renderHomeWidgets() {
+        const box = document.getElementById('home-widgets');
+        if (!box) return;
+        while (box.firstChild) box.removeChild(box.firstChild);
+        if (enabledWidgets.length === 0) {
+            box.style.display = 'none';
+            return;
+        }
+        box.style.display = '';
+        enabledWidgets.forEach(key => {
+            if (key === 'anniv') box.appendChild(buildAnnivWidget());
+            else if (key === 'quote') box.appendChild(buildQuoteWidget());
+            else if (key === 'pet') box.appendChild(buildPetWidget());
+            else if (key === 'msgs') box.appendChild(buildMsgsWidget());
+        });
+    }
+
+    /** 读取开关状态并渲染 */
+    function loadWidgetSettings() {
+        const raw = localStorage.getItem('home_widgets');
+        if (raw) {
+            try {
+                const arr = JSON.parse(raw);
+                if (Array.isArray(arr)) {
+                    enabledWidgets = arr.filter(k => WIDGET_DEFS[k]);
+                }
+            } catch (e) {}
+        }
+        document.querySelectorAll('#widget-toggles [data-widget]').forEach(row => {
+            row.classList.toggle('active', enabledWidgets.indexOf(row.dataset.widget) !== -1);
+        });
+        renderHomeWidgets();
+        // 小组件的字卡库 / 今日消息来自 localforage，需异步读取后再重渲染
+        refreshChatData(true);
+    }
+
+    /** 开关某个小组件 */
+    window.toggleHomeWidget = function(key) {
+        if (!WIDGET_DEFS[key]) return;
+        const idx = enabledWidgets.indexOf(key);
+        if (idx === -1) enabledWidgets.push(key);
+        else enabledWidgets.splice(idx, 1);
+        try {
+            localStorage.setItem('home_widgets', JSON.stringify(enabledWidgets));
+        } catch (e) {}
+        const row = document.querySelector('#widget-toggles [data-widget="' + key + '"]');
+        if (row) row.classList.toggle('active', idx === -1);
+        renderHomeWidgets();
+    };
+
+    /** 60 秒节流刷新（跨天 / 数据变化） */
+    let _widgetTick = 0;
+    function refreshWidgetsIfNeeded() {
+        const now = Date.now();
+        if (now - _widgetTick < 60000) return;
+        _widgetTick = now;
+        renderHomeWidgets();
+        refreshChatData();
     }
 
     // ========== 时间更新 ==========
     function updateTime() {
+        // 每秒跑一次，这里顺带检查是否跨天（跨天时天数 +1）
+        refreshHeroDaysIfNeeded();
+        refreshWidgetsIfNeeded();
+
         const timeEl = document.getElementById('home-time-display');
         const dateEl = document.getElementById('home-date-display');
         if (!timeEl || !dateEl) return;
@@ -287,6 +594,9 @@
         const welcomeAnimation = document.getElementById('welcome-animation');
         if (welcomeAnimation) welcomeAnimation.style.display = 'none';
 
+        // 回到首页时刷新小组件（今日消息数等可能已变化）
+        renderHomeWidgets();
+        refreshChatData(true);
         updateTime();
     };
 
@@ -1475,6 +1785,9 @@
         if (heroTitle) {
             heroTitle.textContent = `${profileData.me.name} & ${profileData.partner.name}`;
         }
+        // 昵称/在一起日期改完后同步刷新天数
+        renderHeroDays();
+        renderHomeWidgets();
     }
 
     // ========== 消息通知横幅 ==========
@@ -1619,21 +1932,302 @@
     };
 
     // 触摸滑动翻页
+    // 绑定在整个桌面容器上（而不是只绑图标区），这样页面下方的空白区域也能翻页
     (function() {
-        const pager = document.getElementById('apps-pager');
-        if (!pager) return;
+        const swipeArea = document.getElementById('home-container');
+        if (!swipeArea) return;
         let startX = 0;
-        pager.addEventListener('touchstart', (e) => {
+        let startY = 0;
+        swipeArea.addEventListener('touchstart', (e) => {
             startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
         }, { passive: true });
-        pager.addEventListener('touchend', (e) => {
-            const diff = startX - e.changedTouches[0].clientX;
-            if (Math.abs(diff) > 50) {
-                if (diff > 0) window.switchAppsPage(currentAppsPage + 1);
+        swipeArea.addEventListener('touchend', (e) => {
+            // 拖拽排序 / 建文件夹期间不触发翻页
+            if (_dragIsDragging || _suppressClick) return;
+            const dx = startX - e.changedTouches[0].clientX;
+            const dy = startY - e.changedTouches[0].clientY;
+            // 横向位移明显大于纵向时才算翻页，避免上下滚动页面时误触发
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                if (dx > 0) window.switchAppsPage(currentAppsPage + 1);
                 else window.switchAppsPage(currentAppsPage - 1);
             }
         }, { passive: true });
     })();
+
+    // ========== 桌面文件夹 ==========
+    // 数据结构：{ fid: { name: '文件夹', apps: ['chat', 'moyu'] } }
+    // 桌面顺序里用 'folder:<fid>' 占位，其余项就是应用 key
+    let folderStore = {};
+    let currentFolderId = null;
+    let folderEditMode = false;
+
+    function loadFolderStore() {
+        folderStore = {};
+        try {
+            const raw = homeGetItem('home_folders');
+            if (raw) folderStore = JSON.parse(raw) || {};
+        } catch (e) {
+            console.warn('读取桌面文件夹失败', e);
+        }
+    }
+
+    function saveFolderStore() {
+        try {
+            homeSetItem('home_folders', JSON.stringify(folderStore));
+        } catch (e) {
+            console.warn('保存桌面文件夹失败', e);
+        }
+    }
+
+    /** 取网格中的直接子图标（排除文件夹内部隐藏的图标） */
+    function getGridItems(grid) {
+        return Array.from(grid.children).filter(el => el.classList && el.classList.contains('app-item'));
+    }
+
+    /** 取图标对应的应用 key，文件夹图标返回空串 */
+    function getAppKey(item) {
+        if (!item || item.dataset.folderId) return '';
+        const icon = item.querySelector('.app-icon');
+        return (icon && icon.dataset.app) || '';
+    }
+
+    /** 创建文件夹外壳（不含内部图标） */
+    function createFolderShell(fid) {
+        const el = document.createElement('div');
+        el.className = 'app-item folder-item';
+        el.dataset.folderId = fid;
+        el.onclick = () => window.openFolder(fid);
+
+        const icon = document.createElement('div');
+        icon.className = 'app-icon folder-icon';
+        const preview = document.createElement('div');
+        preview.className = 'folder-preview';
+        const body = document.createElement('div');
+        body.className = 'folder-body';
+        icon.appendChild(preview);
+        icon.appendChild(body);
+
+        const label = document.createElement('span');
+        label.className = 'app-name';
+        label.textContent = (folderStore[fid] && folderStore[fid].name) || '文件夹';
+
+        el.appendChild(icon);
+        el.appendChild(label);
+        return el;
+    }
+
+    /** 把应用的真实图标节点搬进文件夹（保留角标 / 自定义图标 / 点击事件） */
+    function moveAppIntoFolder(folderEl, appKey) {
+        const body = folderEl.querySelector('.folder-body');
+        const item = document.querySelector(`.app-icon[data-app="${appKey}"]`);
+        const appItem = item && item.closest('.app-item');
+        if (!body || !appItem) return;
+        body.appendChild(appItem);
+    }
+
+    /** 用文件夹内的前 4 个应用刷新 2x2 缩略预览 */
+    function refreshFolderPreview(folderEl) {
+        const preview = folderEl.querySelector('.folder-preview');
+        if (!preview) return;
+        preview.innerHTML = '';
+        const items = Array.from(folderEl.querySelectorAll('.folder-body > .app-item')).slice(0, 4);
+        if (!items.length) {
+            preview.innerHTML = '<span class="folder-empty">·</span>';
+            return;
+        }
+        items.forEach(item => {
+            const icon = item.querySelector('.app-icon');
+            if (!icon) return;
+            const clone = icon.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+            clone.classList.add('folder-mini-icon');
+            preview.appendChild(clone);
+        });
+    }
+
+    /** 根据 store 构建完整文件夹节点，应用少于 2 个时返回 null */
+    function buildFolderItem(fid) {
+        const conf = folderStore[fid];
+        if (!conf) return null;
+        const apps = (conf.apps || []).filter(key => document.querySelector(`.app-icon[data-app="${key}"]`));
+        if (apps.length < 2) return null;
+        conf.apps = apps;
+        const el = createFolderShell(fid);
+        apps.forEach(key => moveAppIntoFolder(el, key));
+        refreshFolderPreview(el);
+        return el;
+    }
+
+    /** 打开文件夹弹层 */
+    window.openFolder = function(fid) {
+        const folderEl = document.querySelector(`.folder-item[data-folder-id="${fid}"]`);
+        const overlay = document.getElementById('folder-overlay');
+        const grid = document.getElementById('folder-apps-grid');
+        const nameInput = document.getElementById('folder-name-input');
+        if (!folderEl || !overlay || !grid) return;
+
+        currentFolderId = fid;
+        folderEditMode = false;
+        grid.innerHTML = '';
+
+        // 先刷新 2x2 缩略图（此时图标还在文件夹内），再把真实图标搬进弹层
+        refreshFolderPreview(folderEl);
+
+        // 把真实图标搬进弹层，角标 / 自定义图标 / 点击打开应用都保持原样
+        const body = folderEl.querySelector('.folder-body');
+        if (body) {
+            Array.from(body.children).forEach(item => grid.appendChild(item));
+        }
+        if (nameInput) {
+            nameInput.value = (folderStore[fid] && folderStore[fid].name) || '文件夹';
+        }
+        updateFolderEditUI();
+        overlay.classList.add('show');
+    };
+
+    /** 关闭文件夹弹层，图标回到文件夹内 */
+    function closeFolder() {
+        const overlay = document.getElementById('folder-overlay');
+        const grid = document.getElementById('folder-apps-grid');
+        if (!overlay || !grid) return;
+        const folderEl = document.querySelector(`.folder-item[data-folder-id="${currentFolderId}"]`);
+        const body = folderEl && folderEl.querySelector('.folder-body');
+        if (body) {
+            Array.from(grid.children).forEach(item => {
+                item.classList.remove('editing');
+                const removeBtn = item.querySelector('.folder-remove-btn');
+                if (removeBtn) removeBtn.remove();
+                body.appendChild(item);
+            });
+        }
+        grid.innerHTML = '';
+        overlay.classList.remove('show');
+        folderEditMode = false;
+        currentFolderId = null;
+        if (folderEl) refreshFolderPreview(folderEl);
+    }
+    window.closeFolder = closeFolder;
+
+    /** 刷新文件夹编辑态 UI（编辑按钮文案 + 每个图标的减号） */
+    function updateFolderEditUI() {
+        const btn = document.getElementById('folder-edit-btn');
+        const grid = document.getElementById('folder-apps-grid');
+        if (btn) btn.textContent = folderEditMode ? '完成' : '编辑';
+        if (!grid) return;
+        Array.from(grid.children).forEach(item => {
+            item.classList.toggle('editing', folderEditMode);
+            const old = item.querySelector('.folder-remove-btn');
+            if (old) old.remove();
+            if (folderEditMode) {
+                const removeBtn = document.createElement('span');
+                removeBtn.className = 'folder-remove-btn';
+                removeBtn.textContent = '−';
+                removeBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    removeAppFromFolder(item);
+                };
+                item.appendChild(removeBtn);
+            }
+        });
+    }
+
+    /** 从文件夹移出某个应用 */
+    function removeAppFromFolder(item) {
+        const fid = currentFolderId;
+        const conf = folderStore[fid];
+        const appKey = getAppKey(item);
+        if (!conf || !appKey) return;
+        conf.apps = (conf.apps || []).filter(k => k !== appKey);
+        saveFolderStore();
+
+        const grid = document.getElementById('folder-apps-grid');
+        if (grid) grid.removeChild(item);
+        item.classList.remove('editing');
+        const removeBtn = item.querySelector('.folder-remove-btn');
+        if (removeBtn) removeBtn.remove();
+
+        if (conf.apps.length < 2) {
+            // 只剩一个应用时自动解散
+            closeFolder();
+            dissolveFolder(fid);
+            return;
+        }
+
+        const folderEl = document.querySelector(`.folder-item[data-folder-id="${fid}"]`);
+        if (folderEl && folderEl.parentElement) {
+            folderEl.parentElement.insertBefore(item, folderEl.nextSibling);
+            refreshFolderPreview(folderEl);
+        }
+        saveAppOrder();
+        rebalancePages();
+        updateFolderEditUI();
+    }
+
+    /** 解散文件夹，应用回到桌面 */
+    function dissolveFolder(fid) {
+        const folderEl = document.querySelector(`.folder-item[data-folder-id="${fid}"]`);
+        if (folderEl && folderEl.parentElement) {
+            const grid = folderEl.parentElement;
+            const body = folderEl.querySelector('.folder-body');
+            const apps = body ? Array.from(body.children) : [];
+            apps.forEach(appItem => grid.insertBefore(appItem, folderEl));
+            folderEl.remove();
+        }
+        delete folderStore[fid];
+        saveFolderStore();
+        saveAppOrder();
+        rebalancePages();
+        (window.showNotification || function(){})('已解散文件夹', 'info');
+    }
+    window.dissolveFolder = dissolveFolder;
+
+    /** 拖拽合并：拖到普通图标上建文件夹；拖到文件夹上则收纳进去 */
+    function createFolderWith(srcItem, tgtItem) {
+        const srcKey = getAppKey(srcItem);
+        if (!srcKey || !tgtItem) return;
+        const tgtFid = tgtItem.dataset.folderId;
+        if (tgtFid) {
+            addAppToFolder(tgtFid, srcItem, srcKey);
+            return;
+        }
+        const tgtKey = getAppKey(tgtItem);
+        if (!tgtKey || tgtKey === srcKey) return;
+
+        const fid = 'f' + Date.now().toString(36);
+        folderStore[fid] = { name: '文件夹', apps: [tgtKey, srcKey] };
+        saveFolderStore();
+
+        const folderEl = createFolderShell(fid);
+        tgtItem.parentElement.insertBefore(folderEl, tgtItem);
+        moveAppIntoFolder(folderEl, tgtKey);
+        moveAppIntoFolder(folderEl, srcKey);
+        refreshFolderPreview(folderEl);
+
+        finishDragState();
+        saveAppOrder();
+        rebalancePages();
+        if (navigator.vibrate) navigator.vibrate([12, 40, 18]);
+        (window.showNotification || function(){})('已创建文件夹，点开可重命名', 'success');
+    }
+
+    /** 把应用放进已有文件夹 */
+    function addAppToFolder(fid, srcItem, srcKey) {
+        const conf = folderStore[fid];
+        const folderEl = document.querySelector(`.folder-item[data-folder-id="${fid}"]`);
+        if (!conf || !folderEl) return;
+        if (!conf.apps.includes(srcKey)) conf.apps.push(srcKey);
+        saveFolderStore();
+        moveAppIntoFolder(folderEl, srcKey);
+        refreshFolderPreview(folderEl);
+
+        finishDragState();
+        saveAppOrder();
+        rebalancePages();
+        if (navigator.vibrate) navigator.vibrate([12, 40, 18]);
+        (window.showNotification || function(){})('已放入文件夹', 'success');
+    }
 
     // ========== 扩展功能（小火人功能页）：内嵌iframe方式，SPA内导航 ==========
     const EXT_APPS = {
@@ -1825,6 +2419,26 @@
     })();
 
     // ========== 功能导航 ==========
+    // 模块未加载时（版本切换 / 缓存不一致），动态拉取脚本后再打开，避免"点了没反应"。
+    // 带时间戳参数可绕过 Service Worker 的 Cache First，拿到最新文件。
+    function zyOpenOrLoadScript(globalName, scriptPath, label) {
+        var mod = window[globalName];
+        if (mod && typeof mod.open === 'function') { mod.open(); return; }
+        (window.showNotification || function(){}) (label + '加载中…', 'info');
+        var basePath = window.location.pathname.replace(/\/[^\/]*$/, '/') || '/';
+        var s = document.createElement('script');
+        s.src = basePath + scriptPath + '?v=' + Date.now();
+        s.onload = function () {
+            var m = window[globalName];
+            if (m && typeof m.open === 'function') m.open();
+            else (window.showNotification || function(){})(label + '加载失败，请重装最新版', 'error');
+        };
+        s.onerror = function () {
+            (window.showNotification || function(){})(label + '加载失败，请检查网络后重试', 'error');
+        };
+        document.head.appendChild(s);
+    }
+
     window.openApp = function(app) {
         const appActions = {
             'chat': () => {
@@ -1909,6 +2523,14 @@
                 // 切换到萌宠屋页面（内嵌，非跳转）
                 window.showPetPage();
             },
+            'bead': () => {
+                // 拼豆工坊：图纸生成 + 一起拼豆小游戏
+                zyOpenOrLoadScript('XBead', 'js/bead.js', '拼豆工坊');
+            },
+            'food': () => {
+                // 饮食日记：拍照识别（本地模拟）+ 记录 + 周报
+                zyOpenOrLoadScript('XFood', 'js/food.js', '饮食日记');
+            },
             'ta-phone': () => {
                 if (typeof window.TaPhoneApp !== 'undefined') {
                     window.TaPhoneApp.showTaPhone();
@@ -1950,6 +2572,11 @@
                 }
             },
             'moments': () => {
+                // 优先打开覆盖式朋友圈页面（原底部导航栏的行为）
+                if (typeof window.showMomentsPage === 'function') {
+                    window.showMomentsPage();
+                    return;
+                }
                 // 显示朋友圈页面
                 if (typeof window.showMoments === 'function') {
                     window.showMoments();
@@ -1972,6 +2599,21 @@
                         })
                         .catch(err => console.error('加载朋友圈失败:', err));
                 }
+            },
+            // ========== 原底部导航栏功能，改为桌面图标入口 ==========
+            'appearance': () => {
+                if (typeof window.openCustomizePanel === 'function') window.openCustomizePanel();
+            },
+            'cards': () => {
+                const modal = document.getElementById('custom-replies-modal');
+                if (modal) {
+                    if (typeof renderReplyLibrary === 'function') renderReplyLibrary();
+                    homeShowModal(modal);
+                }
+            },
+            'chat-settings': () => {
+                const modal = document.getElementById('chat-modal');
+                if (modal) homeShowModal(modal);
             },
             // ========== 用户扩展功能：内嵌iframe，和参考站原有行为一致 ==========
             'spark-new':       () => window.showExtApp('spark-new'),
@@ -2114,6 +2756,9 @@
 
     // ========== 加载保存的设置 ==========
     async function loadSavedSettings() {
+        // 先读出桌面文件夹配置，reorderAppItems 渲染时要用
+        loadFolderStore();
+
         // 头像绑定开关（全局）
         const savedAvatarSync = localStorage.getItem('home_avatar_sync');
         if (savedAvatarSync !== null) {
@@ -2160,29 +2805,6 @@
             }
         } else if (savedPageBg && pageBgPresets[savedPageBg]) {
             window.setPageBg(savedPageBg);
-        }
-
-        // 卡片背景
-        const savedBg = homeGetItem('home_card_bg');
-        if (savedBg === 'custom') {
-            const customUrl = await homeGetLargeItem('home_card_bg_custom');
-            if (customUrl) {
-                const heroBg = document.getElementById('hero-bg-inner');
-                if (heroBg) heroBg.style.background = `url(${customUrl}) center center/cover no-repeat`;
-                // 自定义图片背景 → 白色+阴影文字
-                const titleEl = document.getElementById('hero-title');
-                const subEl = document.getElementById('hero-subtitle');
-                if (titleEl) {
-                    titleEl.style.color = 'rgba(255,255,255,0.98)';
-                    titleEl.style.textShadow = '0 2px 10px rgba(0,0,0,0.55), 0 0 3px rgba(0,0,0,0.35)';
-                }
-                if (subEl) {
-                    subEl.style.color = 'rgba(255,255,255,0.92)';
-                    subEl.style.textShadow = '0 1px 6px rgba(0,0,0,0.45)';
-                }
-            }
-        } else if (savedBg && bgPresets[savedBg]) {
-            window.setCardBg(savedBg);
         }
 
         // 加载个人资料数据（头像和昵称优先级最高）
@@ -2244,6 +2866,9 @@
         });
 
         updateHeroTitleFromProfiles();
+
+        // 桌面小组件：读开关状态并渲染
+        loadWidgetSettings();
 
         // 签名
         const savedSubtitle = homeGetItem('home_hero_subtitle');
@@ -2335,28 +2960,42 @@
         const pager = document.getElementById('apps-pager');
         if (!pager) return;
 
-        // 收集所有 app-item 并建立映射
+        // 收集所有顶层 app-item 并建立映射（不包括文件夹内隐藏的图标）
         const allItems = [];
         const itemMap = new Map();
-        pager.querySelectorAll('.app-item').forEach(item => {
-            const app = item.querySelector('.app-icon')?.dataset.app;
-            if (app) {
-                itemMap.set(app, item);
-                allItems.push(item);
-            }
+        pager.querySelectorAll('.apps-grid').forEach(grid => {
+            getGridItems(grid).forEach(item => {
+                const appKey = getAppKey(item);
+                if (appKey) {
+                    itemMap.set(appKey, item);
+                    allItems.push(item);
+                }
+            });
         });
 
-        // 按保存的顺序排列
+        // 按保存的顺序排列，并把 folder:xxx 还原成文件夹
         const orderedItems = [];
-        appOrder.forEach(app => {
-            const item = itemMap.get(app);
-            if (item) orderedItems.push(item);
+        const usedApps = new Set();
+        appOrder.forEach(key => {
+            if (typeof key !== 'string') return;
+            if (key.indexOf('folder:') === 0) {
+                const fid = key.slice(7);
+                const folderEl = buildFolderItem(fid);
+                if (folderEl) {
+                    orderedItems.push(folderEl);
+                    (folderStore[fid].apps || []).forEach(k => usedApps.add(k));
+                }
+            } else if (itemMap.has(key) && !usedApps.has(key)) {
+                orderedItems.push(itemMap.get(key));
+                usedApps.add(key);
+            }
         });
         // 添加未排序的项目（新增的 app）
         allItems.forEach(item => {
-            const app = item.querySelector('.app-icon')?.dataset.app;
-            if (app && !appOrder.includes(app)) {
+            const appKey = getAppKey(item);
+            if (appKey && !usedApps.has(appKey)) {
                 orderedItems.push(item);
+                usedApps.add(appKey);
             }
         });
 
@@ -2399,6 +3038,7 @@
             dotsContainer.appendChild(dot);
         }
 
+
         if (currentAppsPage >= totalPages) {
             currentAppsPage = totalPages - 1;
         }
@@ -2435,20 +3075,103 @@
     let _dragCurrentGrid = null;
     let _dragAutoScrollTimer = null;
     let _dragStartX, _dragStartY;
+    let _suppressClick = false;           // 拖拽 / 长按结束后屏蔽那一次误触点击
+    let _folderHoverTarget = null;        // 当前拖拽悬停的合并目标
+    let _folderHoverTimer = null;         // 停留计时器（到时生成文件夹）
+    let _folderHoverX = 0, _folderHoverY = 0;
 
     function initAppDragAndDrop() {
         const pager = document.getElementById('apps-pager');
         if (!pager) return;
+        initFolderOverlay();
+
+        // 防止重复初始化
+        if (pager.dataset.dndInit === '1') return;
+        pager.dataset.dndInit = '1';
 
         // 事件委托：绑定到 pager 容器
         pager.addEventListener('touchstart', _handleTouchStart, { passive: false });
         pager.addEventListener('mousedown', _handleMouseDown);
+
+        // 长按 / 拖拽结束后吃掉紧随其后的 click，避免误打开应用
+        pager.addEventListener('click', function(e) {
+            if (_suppressClick) {
+                e.preventDefault();
+                e.stopPropagation();
+                _suppressClick = false;
+            }
+        }, true);
 
         // 全局移动和结束事件
         document.addEventListener('touchmove', _handleTouchMove, { passive: false });
         document.addEventListener('touchend', _handleTouchEnd);
         document.addEventListener('mousemove', _handleMouseMove);
         document.addEventListener('mouseup', _handleMouseUp);
+    }
+
+    /** 文件夹弹层事件绑定（只绑一次） */
+    function initFolderOverlay() {
+        const overlay = document.getElementById('folder-overlay');
+        if (!overlay || overlay.dataset.init === '1') return;
+        overlay.dataset.init = '1';
+
+        // 点空白处关闭，并阻止事件穿透到桌面
+        overlay.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (e.target === overlay) closeFolder();
+        });
+
+        const grid = document.getElementById('folder-apps-grid');
+        if (grid) {
+            // 捕获阶段：编辑态拦掉点击；普通态先关弹层，再让图标打开应用
+            grid.addEventListener('click', (e) => {
+                if (folderEditMode) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
+                closeFolder();
+            }, true);
+        }
+
+        const editBtn = document.getElementById('folder-edit-btn');
+        if (editBtn) {
+            editBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                folderEditMode = !folderEditMode;
+                updateFolderEditUI();
+            });
+        }
+
+        const dissolveBtn = document.getElementById('folder-dissolve-btn');
+        if (dissolveBtn) {
+            dissolveBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const fid = currentFolderId;
+                if (!fid) return;
+                closeFolder();
+                dissolveFolder(fid);
+            });
+        }
+
+        // 重命名
+        const nameInput = document.getElementById('folder-name-input');
+        if (nameInput) {
+            const commitName = () => {
+                const fid = currentFolderId;
+                if (!fid || !folderStore[fid]) return;
+                const val = (nameInput.value || '').trim() || '文件夹';
+                folderStore[fid].name = val;
+                nameInput.value = val;
+                saveFolderStore();
+                const folderEl = document.querySelector(`.folder-item[data-folder-id="${fid}"]`);
+                const label = folderEl && folderEl.querySelector('.app-name');
+                if (label) label.textContent = val;
+            };
+            nameInput.addEventListener('change', commitName);
+            nameInput.addEventListener('blur', commitName);
+            nameInput.addEventListener('click', (e) => e.stopPropagation());
+        }
     }
 
     function _handleTouchStart(e) {
@@ -2479,8 +3202,12 @@
 
     function _handleTouchMove(e) {
         if (_dragLongPressTimer && !_dragIsDragging) {
-            clearTimeout(_dragLongPressTimer);
-            _dragLongPressTimer = null;
+            // 手指轻微晃动不算滑动，避免长按被判成翻页/滚动
+            const touch = e.touches[0];
+            if (Math.hypot(touch.clientX - _dragStartX, touch.clientY - _dragStartY) > 10) {
+                clearTimeout(_dragLongPressTimer);
+                _dragLongPressTimer = null;
+            }
             return;
         }
         if (_dragIsDragging) {
@@ -2492,8 +3219,10 @@
 
     function _handleMouseMove(e) {
         if (_dragLongPressTimer && !_dragIsDragging) {
-            clearTimeout(_dragLongPressTimer);
-            _dragLongPressTimer = null;
+            if (Math.hypot(e.clientX - _dragStartX, e.clientY - _dragStartY) > 10) {
+                clearTimeout(_dragLongPressTimer);
+                _dragLongPressTimer = null;
+            }
             return;
         }
         if (_dragIsDragging) {
@@ -2525,11 +3254,16 @@
     function _startDrag(item) {
         _dragIsDragging = true;
         _dragDraggedItem = item;
+        _suppressClick = true;          // 长按松手时不打开应用
         item.classList.add('dragging');
 
         // 动态获取所有网格（因为 rebalancePages 会重建网格）
         const grids = document.querySelectorAll('.apps-grid');
         grids.forEach(g => g.classList.add('drag-mode'));
+
+        // 所有图标一起抖动，像真机进入可整理状态
+        const pager = document.getElementById('apps-pager');
+        if (pager) pager.classList.add('jiggle');
 
         // 震动反馈
         if (navigator.vibrate) {
@@ -2537,8 +3271,56 @@
         }
     }
 
+    /** 清理拖拽悬停计时与高亮 */
+    function clearFolderHover() {
+        if (_folderHoverTimer) {
+            clearTimeout(_folderHoverTimer);
+            _folderHoverTimer = null;
+        }
+        if (_folderHoverTarget) {
+            _folderHoverTarget.classList.remove('folder-hover-target');
+            _folderHoverTarget = null;
+        }
+    }
+
+    /**
+     * 拖拽悬停检测：在另一个图标上停留 650ms 就合并成文件夹
+     * （拖动过程中会实时换位，所以这里用"手指移动距离"判断是否还停在原目标上）
+     */
+    function _updateFolderHover(x, y) {
+        if (!_dragDraggedItem) return;
+
+        if (_folderHoverTarget) {
+            const moved = Math.hypot(x - _folderHoverX, y - _folderHoverY);
+            if (moved <= 36 && _folderHoverTarget.isConnected) return;
+            clearFolderHover();
+        }
+
+        const elementBelow = document.elementFromPoint(x, y);
+        const targetItem = elementBelow && elementBelow.closest('.app-item');
+        if (!targetItem || targetItem === _dragDraggedItem) return;
+
+        _folderHoverTarget = targetItem;
+        _folderHoverX = x;
+        _folderHoverY = y;
+        targetItem.classList.add('folder-hover-target');
+
+        if (navigator.vibrate) navigator.vibrate(8);
+        _folderHoverTimer = setTimeout(() => {
+            const src = _dragDraggedItem;
+            const tgt = _folderHoverTarget;
+            clearFolderHover();
+            if (src && tgt && src.isConnected && tgt.isConnected) {
+                createFolderWith(src, tgt);
+            }
+        }, 650);
+    }
+
     function _handleDragMove(x, y) {
         if (!_dragDraggedItem) return;
+
+        // 先做合并判定，再执行换位（换位后拖拽图标会盖住目标）
+        _updateFolderHover(x, y);
 
         const pager = document.getElementById('apps-pager');
         if (!pager) return;
@@ -2591,7 +3373,7 @@
         if (targetItem && targetItem !== _dragDraggedItem) {
             const targetGrid = targetItem.closest('.apps-grid');
             if (targetGrid) {
-                const allItems = [...targetGrid.querySelectorAll('.app-item')];
+                const allItems = getGridItems(targetGrid);
                 const targetIndex = allItems.indexOf(targetItem);
                 const draggedIndex = allItems.indexOf(_dragDraggedItem);
 
@@ -2603,7 +3385,7 @@
                     }
                 } else {
                     targetGrid.appendChild(_dragDraggedItem);
-                    const updatedItems = [...targetGrid.querySelectorAll('.app-item')];
+                    const updatedItems = getGridItems(targetGrid);
                     const updatedTargetIndex = updatedItems.indexOf(targetItem);
                     const newDraggedIndex = updatedItems.indexOf(_dragDraggedItem);
 
@@ -2618,7 +3400,8 @@
         }
     }
 
-    function _endDrag() {
+    /** 只清理拖拽视觉状态，不做保存（建文件夹时复用） */
+    function finishDragState() {
         if (_dragAutoScrollTimer) {
             clearTimeout(_dragAutoScrollTimer);
             _dragAutoScrollTimer = null;
@@ -2630,10 +3413,16 @@
         const grids = document.querySelectorAll('.apps-grid');
         grids.forEach(g => g.classList.remove('drag-mode'));
         const pager = document.getElementById('apps-pager');
-        if (pager) pager.classList.remove('drag-left', 'drag-right');
+        if (pager) pager.classList.remove('drag-left', 'drag-right', 'jiggle');
+        clearFolderHover();
         _dragIsDragging = false;
         _dragDraggedItem = null;
         _dragCurrentGrid = null;
+        setTimeout(() => { _suppressClick = false; }, 350);
+    }
+
+    function _endDrag() {
+        finishDragState();
 
         // 保存新顺序
         saveAppOrder();
@@ -2649,26 +3438,35 @@
         const pager = document.getElementById('apps-pager');
         if (!pager) return;
 
-        // 收集所有项目（按当前 DOM 顺序）
+        // 收集所有顶层项目（按当前 DOM 顺序，跳过文件夹内部隐藏图标）
         const allItems = [];
-        pager.querySelectorAll('.app-item').forEach(item => {
-            allItems.push(item);
+        pager.querySelectorAll('.apps-grid').forEach(grid => {
+            getGridItems(grid).forEach(item => allItems.push(item));
         });
 
         // 复用统一的分页逻辑
         rebalancePagesWithItems(allItems);
     }
 
-    function saveAppOrder() {
-        const grids = document.querySelectorAll('.apps-grid');
-        const newOrder = [];
-        grids.forEach(grid => {
-            grid.querySelectorAll('.app-item').forEach(item => {
-                const app = item.querySelector('.app-icon')?.dataset.app;
-                if (app) newOrder.push(app);
+    /** 收集桌面顺序：应用 key 或 folder:<fid> */
+    function collectDesktopOrder() {
+        const order = [];
+        document.querySelectorAll('.apps-grid').forEach(grid => {
+            getGridItems(grid).forEach(item => {
+                const fid = item.dataset.folderId;
+                if (fid) {
+                    order.push('folder:' + fid);
+                } else {
+                    const appKey = getAppKey(item);
+                    if (appKey) order.push(appKey);
+                }
             });
         });
-        appOrder = newOrder;
+        return order;
+    }
+
+    function saveAppOrder() {
+        appOrder = collectDesktopOrder();
         homeSetItem('home_app_order', JSON.stringify(appOrder));
     }
 
