@@ -301,8 +301,7 @@
   }
 
   function bind() {
-    // 单一入口：touchstart（preventDefault 后 click 本不派发，但部分 WebView 仍会派发，用时间窗跳过）
-    var lastHandledAt = 0;
+    // 只留 touchstart 单一入口：Android WebView 某些机型 click 会双派发，touchstart + preventDefault 后 click 本应不触发
     root.addEventListener('touchstart', function (ev) {
       if (!ev || !ev.target || !ev.target.getAttribute) return;
       var t = ev.target;
@@ -311,21 +310,25 @@
         t.getAttribute('data-mj-act') || t.getAttribute('data-mj-row') ||
         t.getAttribute('data-remove') || t.getAttribute('data-day')
       ))) t = t.parentNode;
-      if (!t || t === root) return;
-      ev.preventDefault && ev.preventDefault();
-      lastHandledAt = Date.now();
-      onClick({ target: t });
-    }, { passive: false });
-
-    // click 兜底（PC 浏览器 / touch 不触发的机型），touchstart 刚处理过就跳过
-    root.addEventListener('click', function (ev) {
-      if (Date.now() - lastHandledAt < 300) {
-        ev.preventDefault && ev.preventDefault();
-        ev.stopPropagation && ev.stopPropagation();
-        ev.stopImmediatePropagation && ev.stopImmediatePropagation();
+      if (!t || t === root) {
+        // 遮罩点击 → 关闭
+        if (ev.target === root) close();
         return;
       }
-      onClick(ev);
+      ev.preventDefault && ev.preventDefault();
+      onClick({ target: t });
+    }, { passive: false });
+    // PC 浏览器兜底（开发者测试用）
+    root.addEventListener('click', function (ev) {
+      if (!ev.target) return;
+      var t = ev.target;
+      while (t && t !== root && !(t.getAttribute && (
+        t.getAttribute('data-key') || t.getAttribute('data-app') ||
+        t.getAttribute('data-mj-act') || t.getAttribute('data-mj-row') ||
+        t.getAttribute('data-remove') || t.getAttribute('data-day')
+      ))) t = t.parentNode;
+      if (t && t !== root) onClick({ target: t });
+      else if (ev.target === root) close();
     });
 
     root.addEventListener('input', onInput);
@@ -352,7 +355,8 @@
   /* ========== 打开 / 关闭 ========== */
   function open() {
     data = load();
-    st = { view: 'lock', back: null, pendingPwd: '' };
+    var alwaysOk = localStorage.getItem('mj_phone_approved_v1') === '1';
+    st = { view: alwaysOk ? 'home' : 'ask', back: null };
     injectStyle();
     if (!root) buildRoot();
     else root.querySelector('.mj-screen').setAttribute('data-theme', data.theme);
@@ -409,26 +413,59 @@
   function render() {
     if (!root) return;
     var body = root.querySelector('#mj-body');
-    if (st.view === 'lock') { body.innerHTML = lockHTML(); return; }
+    if (st.view === 'ask') { body.innerHTML = askHTML(); return; }
     if (st.view === 'home') { body.innerHTML = homeHTML(); return; }
     body.innerHTML = pageHTML(st.view);
   }
 
-  /* ========== Lock ========== */
-  function lockHTML() {
+  /* ========== 查手机申请 ========== */
+  var MJ_APPROVE_TEXTS = [
+    '学长想看就看嘛，我又没藏什么～',
+    '好啦好啦，给你看，别笑我备忘录太碎碎念哦',
+    '哼... 那只能看三分钟！',
+    '行吧，反正你是我学长，看就看呗',
+    '学长真的要查岗嘛 (｡ò ∀ ó｡) 好啦给你看',
+    '好啦好啦，进来吧进来吧～'
+  ];
+  var MJ_DENY_TEXTS = [
+    '不要啦不要啦！里面有我偷偷写的小情书 (｡-_-｡)',
+    '学长今天不准看！下次再说嘛！',
+    '呜呜呜学长好凶，小葵怕怕 (；ω；)',
+    '不行！我今天想当个独立女性～',
+    '学长你要是看我手机，那我也要看你的！'
+  ];
+
+  function askHTML() {
     var now = new Date();
-    var hint = localStorage.getItem(PWD_KEY + '_hint') || '想不起来了？看看 MJ 最爱的拉面店';
-    return '<div class="mj-lock">' +
-      '<div class="clock">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div>' +
-      '<div class="date">' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · ' + ['周日','周一','周二','周三','周四','周五','周六'][now.getDay()] + '</div>' +
-      '<div class="pwd-hint">' + (localStorage.getItem(PWD_KEY) ? hint : '首次进入，先设置一个 4 位密码') + '</div>' +
-      '<div class="dots">' + [0,1,2,3].map(function (i) { return '<span class="' + (st.pendingPwd.length > i ? 'f' : '') + '"></span>'; }).join('') + '</div>' +
-      '<div class="keypad">' +
-        '123456789'.split('').map(function (n) { return '<button type="button" class="key" data-key="' + n + '">' + n + '</button>'; }).join('') +
-        '<button type="button" class="clear" data-key="hint" style="grid-column:1">提示</button>' +
-        '<button type="button" class="key" data-key="0">0</button>' +
-        '<button type="button" class="clear" data-key="del" style="grid-column:3">删除</button>' +
-      '</div></div>';
+    return '<div class="mj-lock" style="background:rgba(20,18,28,.45);">' +
+      '<div style="font-size:11px;color:rgba(255,255,255,.65);letter-spacing:.08em;">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div>' +
+      '<div style="font-size:14px;color:#fff;margin-top:4px;opacity:.9">向 ' + MJ_NAME + ' 发送了一条查手机申请</div>' +
+      '<div style="margin:22px 0 10px;display:flex;flex-direction:column;gap:12px;align-items:center;">' +
+        '<div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#F5D3DC,#E8AAB9);display:grid;place-items:center;color:#6B4651;font:600 28px/1 sans-serif;box-shadow:0 10px 26px rgba(232,170,185,.35)">葵</div>' +
+        '<div style="background:rgba(255,255,255,.18);backdrop-filter:blur(10px);border-radius:20px;padding:12px 16px;max-width:250px;color:#fff;font-size:13px;line-height:1.6;border:1px solid rgba(255,255,255,.25);text-align:center;">' +
+          MJ_NAME + '：嗯... 学长你真的要看我手机嘛<br><span style="opacity:.65;font-size:11px;">等我确认一下哦</span>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:12px;width:100%;padding:0 10px;margin-top:8px;">' +
+        '<button type="button" class="mj-btn ghost" data-mj-act="mj-deny" style="flex:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:14px;">拒绝</button>' +
+        '<button type="button" class="mj-btn" data-mj-act="mj-approve" style="flex:1;font-size:14px;">同意 ✦</button>' +
+      '</div>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:rgba(255,255,255,.75);font-size:12px;cursor:pointer;">' +
+        '<input type="checkbox" id="mj-always-ok" style="accent-color:#E8AAB9;"> 以后默认同意（MJ 撒娇模式 off）</label>' +
+      '<button type="button" class="mj-btn ghost" data-mj-act="mj-cancel" style="background:transparent;border:none;color:rgba(255,255,255,.5);font-size:12px;margin-top:14px;letter-spacing:.06em;">算了，今天不查了</button>' +
+    '</div>';
+  }
+
+  function handleApprove() {
+    var cb = root.querySelector('#mj-always-ok');
+    if (cb && cb.checked) localStorage.setItem('mj_phone_approved_v1', '1');
+    toast('MJ：' + MJ_APPROVE_TEXTS[Math.floor(Math.random() * MJ_APPROVE_TEXTS.length)]);
+    setTimeout(function () { st.view = 'home'; render(); }, 400);
+  }
+  function handleDeny() {
+    var txt = MJ_DENY_TEXTS[Math.floor(Math.random() * MJ_DENY_TEXTS.length)];
+    toast('MJ：' + txt);
+    setTimeout(function () { close(); }, 900);
   }
 
   /* ========== Home ========== */
@@ -573,13 +610,14 @@
         else if (a === 'save-update-time') { data.autoUpdateTime = p; save(); }
         else if (a === 'save-update-freq') { data.autoUpdateFreq = +p; save(); }
         else if (a === 'save-wall') { data.wallpaper = p; save(); refreshWallpaper(); render(); }
-        else if (a === 'pwd-hint') {
-          var hi = (root.querySelector('#mj-pwd-hint') || {}).value || '';
-          localStorage.setItem(PWD_KEY + '_hint', hi); toast('密码提示已保存');
-        } else if (a === 'pwd-clear') {
-          localStorage.removeItem(PWD_KEY);
-          toast('下次进入 MJ 小手机会重新设置密码');
-        } else if (a === 'close' || a === 'back-home') { back(); }
+        else if (a === 'mj-approve') { handleApprove(); }
+        else if (a === 'mj-deny') { handleDeny(); }
+        else if (a === 'mj-cancel') { close(); }
+        else if (a === 'mj-unapprove') {
+          localStorage.removeItem('mj_phone_approved_v1');
+          toast('MJ 重新启用撒娇模式了，下次进手机会问你一次');
+        }
+        else if (a === 'close' || a === 'back-home') { back(); }
         break;
       default:
         if (a === 'close-sheet' || a === 'close') back();
@@ -969,10 +1007,9 @@
       '<div class="mj-switch"><b>更新时间</b><span>' + data.autoUpdateTime + '</span></div>' +
       '<input class="mj-input" style="display:' + (data.autoUpdateOn ? 'block' : 'none') + '" type="time" value="' + data.autoUpdateTime + '" onchange="/*noop*/"><div class="mj-btn ghost" style="margin-top:6px;padding:8px 12px;font-size:12px" data-mj-act="save-update-time:' + data.autoUpdateTime + '">保存时间</div></div>' +
 
-      '<div class="mj-card"><b style="font-size:14px;color:var(--mj-ink);">密码</b>' +
-      '<input class="mj-input" id="mj-pwd-hint" placeholder="密码提示（可选）">' +
-      '<div class="mj-btn ghost" style="margin-top:6px;padding:8px 12px;font-size:12px" data-mj-act="pwd-hint">保存提示</div>' +
-      '<div class="mj-btn ghost" style="margin-top:6px;background:rgba(181,118,111,.12);color:#B5766F;padding:8px 12px;font-size:12px" data-mj-act="pwd-clear">清除密码（下次进入重新设置）</div></div>';
+      '<div class="mj-card"><b style="font-size:14px;color:var(--mj-ink);">MJ 的撒娇模式</b>' +
+      '<div class="mj-switch" style="margin-top:8px"><b>永久同意查手机</b><div class="mj-sw' + (localStorage.getItem('mj_phone_approved_v1') === '1' ? ' on' : '') + '" data-mj-act="none"></div></div>' +
+      '<div class="mj-btn ghost" style="margin-top:6px;background:rgba(181,118,111,.12);color:#B5766F;padding:8px 12px;font-size:12px" data-mj-act="mj-unapprove">恢复撒娇模式（每次进手机 MJ 都会问你一次）</div></div>';
   }
 
   /* ========== Expose ========== */
