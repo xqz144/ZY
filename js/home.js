@@ -2559,6 +2559,10 @@
                 // 饮食日记：拍照识别（本地模拟）+ 记录 + 周报
                 zyOpenOrLoadScript('XFood', 'js/food.js', '饮食日记');
             },
+            'mj-phone': () => {
+                // MJ 小手机：第二视角模拟器（桌面 + 9 个 App + 以 MJ 身份发消息）
+                zyOpenOrLoadScript('MJPhone', 'js/mj-phone.js', 'MJ 小手机');
+            },
             'ta-phone': () => {
                 if (typeof window.TaPhoneApp !== 'undefined') {
                     window.TaPhoneApp.showTaPhone();
