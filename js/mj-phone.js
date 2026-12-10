@@ -10,8 +10,26 @@
   var INBOX_KEY = 'zy_envelope_inbox_v1'; // 信封投递数据（若有）
   var ENTR_OUT = ['settings', 'wallpaper'];
 
-  var MJ_NAMES = ['小葵', '小棉花', '奶泡'];
-  var MJ_NAME = MJ_NAMES[0];
+  /* 真实名字：从 DOM 读（用户在 customize-profile 设置的），不要硬编码 */
+  function realMJName() {
+    // partner-name 就是梦角/梦女的真实名字（用户自定义的）
+    var el = document.getElementById('partner-name');
+    var n = el ? (el.textContent || '').trim() : '';
+    return n || '梦角';
+  }
+  function userNick() {
+    // 学长/宝宝/老公/老婆 等用户对梦角的自称或称呼
+    try {
+      var raw = localStorage.getItem('zy_profile');
+      if (raw) {
+        var p = JSON.parse(raw);
+        // 约定键：userNick（学长/老公）/ taNick（宝宝） —— 没有就默认"我"
+        return p && p.userNick ? p.userNick : '我';
+      }
+    } catch (e) {}
+    return '我';
+  }
+  var MJ_NAME = realMJName();
 
   /* ========== 工具 ========== */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -111,14 +129,15 @@
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { toast('存储失败'); }
   }
 
-  /* ========== MJ 人设 ========== */
-  var MJ_PERSONA = (function () {
+  /* ========== MJ 人设（每次 open 时动态生成，名字/称呼不硬编码） ========== */
+  function getMJPersona() {
     try {
       var saved = JSON.parse(localStorage.getItem(KEY) || '{}').mjPersona;
       if (saved) return saved;
     } catch (e) {}
-    return '你是"' + MJ_NAME + '"，小葵，梦角（学长）的女朋友，现在拿着学长的手机。\n\n【你的身份】\n- 你是梦角学长的小女朋友，温柔、黏人、有点呆萌\n- 爱吃拉面、生煎、小面包，偶尔偷偷给他买宵夜\n- 喜欢写备忘录、记账、收藏信件\n- 会给学长发红包、设置闹钟提醒他喝水\n- 你现在正用学长的手机，切换成你自己的视角回消息\n\n【说话方式】\n- 口语化、像真情侣微信聊天\n- 简短 1-3 句为主\n- 偶尔带语气词（嘛、呢、呀、哼）\n- 会叫学长"宝宝""学长"';
-  })();
+    var uname = userNick();
+    return '你是"' + MJ_NAME + '"，' + MJ_NAME + '，' + uname + '的女朋友，现在拿着' + uname + '的手机。\n\n【你的身份】\n- 你是' + uname + '的女朋友，温柔、黏人、有点呆萌\n- 爱吃拉面、生煎、小面包，偶尔偷偷给他买宵夜\n- 喜欢写备忘录、记账、收藏信件\n- 会给' + uname + '发红包、设置闹钟提醒他喝水\n- 你现在正用' + uname + '的手机，切换成你自己的视角回消息\n\n【说话方式】\n- 口语化、像真情侣微信聊天\n- 简短 1-3 句为主\n- 偶尔带语气词（嘛、呢、呀、哼）\n- 会叫' + uname + '"宝宝"' + (uname === '我' ? '' : ', "' + uname + '"');
+  }
 
   /* ========== 图标库 ========== */
   var I = {
@@ -301,9 +320,12 @@
   }
 
   function bind() {
-    // 只留 touchstart 单一入口：Android WebView 某些机型 click 会双派发，touchstart + preventDefault 后 click 本应不触发
-    root.addEventListener('touchstart', function (ev) {
-      if (!ev || !ev.target || !ev.target.getAttribute) return;
+    // Android WebView 某些版本 button 的 click 不派发 → touchstart 兜底；
+    // 但 touchstart 之后 click 又来一次 → 用 flag 保证"同一次触摸只处理一次"。
+    var lastHandleAt = 0;
+    var lastHandleX = -1, lastHandleY = -1;
+    function tryHandle(ev) {
+      if (!ev || !ev.target) return;
       var t = ev.target;
       while (t && t !== root && !(t.getAttribute && (
         t.getAttribute('data-key') || t.getAttribute('data-app') ||
@@ -311,26 +333,23 @@
         t.getAttribute('data-remove') || t.getAttribute('data-day')
       ))) t = t.parentNode;
       if (!t || t === root) {
-        // 遮罩点击 → 关闭
         if (ev.target === root) close();
         return;
       }
-      ev.preventDefault && ev.preventDefault();
+      // 同一组触摸坐标 + 400ms 内，视为同一次交互（touchstart + 合成 click）
+      var now = Date.now();
+      var firstTouch = (ev.touches && ev.touches[0]) ? ev.touches[0] : null;
+      var x = firstTouch ? firstTouch.clientX : (ev.clientX || 0);
+      var y = firstTouch ? firstTouch.clientY : (ev.clientY || 0);
+      if (now - lastHandleAt < 500 && Math.abs(x - lastHandleX) < 12 && Math.abs(y - lastHandleY) < 12) {
+        return; // 同一次 → 跳过（避免双触发）
+      }
+      lastHandleAt = now; lastHandleX = x; lastHandleY = y;
+      if (ev.preventDefault) { try { ev.preventDefault(); } catch (e) {} }
       onClick({ target: t });
-    }, { passive: false });
-    // PC 浏览器兜底（开发者测试用）
-    root.addEventListener('click', function (ev) {
-      if (!ev.target) return;
-      var t = ev.target;
-      while (t && t !== root && !(t.getAttribute && (
-        t.getAttribute('data-key') || t.getAttribute('data-app') ||
-        t.getAttribute('data-mj-act') || t.getAttribute('data-mj-row') ||
-        t.getAttribute('data-remove') || t.getAttribute('data-day')
-      ))) t = t.parentNode;
-      if (t && t !== root) onClick({ target: t });
-      else if (ev.target === root) close();
-    });
-
+    }
+    root.addEventListener('touchstart', tryHandle, { passive: false });
+    root.addEventListener('click', tryHandle);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);
     root.addEventListener('submit', function (e) { e.preventDefault(); });
@@ -354,6 +373,8 @@
 
   /* ========== 打开 / 关闭 ========== */
   function open() {
+    // 每次进入重新读真实名字，不要硬编码
+    MJ_NAME = realMJName();
     data = load();
     var alwaysOk = localStorage.getItem('mj_phone_approved_v1') === '1';
     st = { view: alwaysOk ? 'home' : 'ask', back: null };
@@ -419,31 +440,33 @@
   }
 
   /* ========== 查手机申请 ========== */
-  var MJ_APPROVE_TEXTS = [
-    '学长想看就看嘛，我又没藏什么～',
+  var MJ_APPROVE_TEXTS_RAW = [
+    '你想看就看嘛，我又没藏什么～',
     '好啦好啦，给你看，别笑我备忘录太碎碎念哦',
     '哼... 那只能看三分钟！',
-    '行吧，反正你是我学长，看就看呗',
-    '学长真的要查岗嘛 (｡ò ∀ ó｡) 好啦给你看',
+    '行吧，反正你是你，看就看呗',
+    '真的要查岗嘛 (｡ò ∀ ó｡) 好啦给你看',
     '好啦好啦，进来吧进来吧～'
   ];
-  var MJ_DENY_TEXTS = [
+  var MJ_DENY_TEXTS_RAW = [
     '不要啦不要啦！里面有我偷偷写的小情书 (｡-_-｡)',
-    '学长今天不准看！下次再说嘛！',
-    '呜呜呜学长好凶，小葵怕怕 (；ω；)',
+    '今天不准看！下次再说嘛！',
+    '呜呜呜你好凶，我怕怕 (；ω；)',
     '不行！我今天想当个独立女性～',
-    '学长你要是看我手机，那我也要看你的！'
+    '你要是看我手机，那我也要看你的！'
   ];
+  function MJ_APPROVE_TEXTS() { return MJ_APPROVE_TEXTS_RAW.map(function (s) { return MJ_NAME + '：' + s; }); }
+  function MJ_DENY_TEXTS() { return MJ_DENY_TEXTS_RAW.map(function (s) { return MJ_NAME + '：' + s; }); }
 
   function askHTML() {
     var now = new Date();
     return '<div class="mj-lock" style="background:rgba(20,18,28,.45);">' +
       '<div style="font-size:11px;color:rgba(255,255,255,.65);letter-spacing:.08em;">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div>' +
-      '<div style="font-size:14px;color:#fff;margin-top:4px;opacity:.9">向 ' + MJ_NAME + ' 发送了一条查手机申请</div>' +
+      '<div style="font-size:14px;color:#fff;margin-top:4px;opacity:.9">向 ' + esc(MJ_NAME) + ' 发送了一条查手机申请</div>' +
       '<div style="margin:22px 0 10px;display:flex;flex-direction:column;gap:12px;align-items:center;">' +
-        '<div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#F5D3DC,#E8AAB9);display:grid;place-items:center;color:#6B4651;font:600 28px/1 sans-serif;box-shadow:0 10px 26px rgba(232,170,185,.35)">葵</div>' +
+        '<div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#F5D3DC,#E8AAB9);display:grid;place-items:center;color:#6B4651;font:600 18px/1 sans-serif;box-shadow:0 10px 26px rgba(232,170,185,.35)">' + esc(MJ_NAME.slice(0, 1)) + '</div>' +
         '<div style="background:rgba(255,255,255,.18);backdrop-filter:blur(10px);border-radius:20px;padding:12px 16px;max-width:250px;color:#fff;font-size:13px;line-height:1.6;border:1px solid rgba(255,255,255,.25);text-align:center;">' +
-          MJ_NAME + '：嗯... 学长你真的要看我手机嘛<br><span style="opacity:.65;font-size:11px;">等我确认一下哦</span>' +
+          esc(MJ_NAME) + '：嗯... 你真的要看我手机嘛<br><span style="opacity:.65;font-size:11px;">等我确认一下哦</span>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex;gap:12px;width:100%;padding:0 10px;margin-top:8px;">' +
@@ -451,7 +474,7 @@
         '<button type="button" class="mj-btn" data-mj-act="mj-approve" style="flex:1;font-size:14px;">同意 ✦</button>' +
       '</div>' +
       '<label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:rgba(255,255,255,.75);font-size:12px;cursor:pointer;">' +
-        '<input type="checkbox" id="mj-always-ok" style="accent-color:#E8AAB9;"> 以后默认同意（MJ 撒娇模式 off）</label>' +
+        '<input type="checkbox" id="mj-always-ok" style="accent-color:#E8AAB9;"> 以后默认同意（撒娇模式 off）</label>' +
       '<button type="button" class="mj-btn ghost" data-mj-act="mj-cancel" style="background:transparent;border:none;color:rgba(255,255,255,.5);font-size:12px;margin-top:14px;letter-spacing:.06em;">算了，今天不查了</button>' +
     '</div>';
   }
@@ -459,13 +482,14 @@
   function handleApprove() {
     var cb = root.querySelector('#mj-always-ok');
     if (cb && cb.checked) localStorage.setItem('mj_phone_approved_v1', '1');
-    toast('MJ：' + MJ_APPROVE_TEXTS[Math.floor(Math.random() * MJ_APPROVE_TEXTS.length)]);
-    setTimeout(function () { st.view = 'home'; render(); }, 400);
+    var list = MJ_APPROVE_TEXTS();
+    toast(list[Math.floor(Math.random() * list.length)]);
+    setTimeout(function () { st.view = 'home'; render(); }, 450);
   }
   function handleDeny() {
-    var txt = MJ_DENY_TEXTS[Math.floor(Math.random() * MJ_DENY_TEXTS.length)];
-    toast('MJ：' + txt);
-    setTimeout(function () { close(); }, 900);
+    var list = MJ_DENY_TEXTS();
+    toast(list[Math.floor(Math.random() * list.length)]);
+    setTimeout(function () { close(); }, 1000);
   }
 
   /* ========== Home ========== */
@@ -967,7 +991,7 @@
       var cfg = window.AIService ? window.AIService.getConfig() : null;
       if (cfg && cfg.apiKey && cfg.enabled) {
         Promise.resolve(window.AIService.chatCompletion([
-          { role: 'system', content: MJ_PERSONA + '\n\n【最新事件】刚才用学长的手机给自己发了一条："' + txt + '"。请继续以小葵的身份回应这条消息，简短 1-3 句。' },
+          { role: 'system', content: getMJPersona() + '\n\n【最新事件】刚才用' + userNick() + '的手机给自己发了一条："' + txt + '"。请继续以' + MJ_NAME + '的身份回应这条消息，简短 1-3 句。' },
           { role: 'user', content: txt }
         ])).then(function (text) {
           data.chatLog.push({ id: uid(), text: (text || '').trim() || '好呀~', from: 'me', at: ts() });
@@ -979,7 +1003,13 @@
   }
 
   function fallbackReply() {
-    var pools = ['哼哼，就知道你会这么说～', '学长今天有没有想我呀', '嘻嘻，我也喜欢你', '那你打算怎么补偿我嘛', '好嘛好嘛，听你的'];
+    var pools = [
+      '哼哼，就知道你会这么说～',
+      userNick() + '今天有没有想我呀',
+      '嘻嘻，我也喜欢你',
+      '那你打算怎么补偿我嘛',
+      '好嘛好嘛，听你的'
+    ];
     data.chatLog.push({ id: uid(), text: pools[Math.floor(Math.random() * pools.length)], from: 'me', at: ts() });
     save(); render();
   }
