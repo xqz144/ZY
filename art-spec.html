@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>梦角 · 美术规范 v1</title>
+<style>
+  :root{
+    /* 中性 */
+    --paper:#FAF7F2;
+    --card:#FFFDFA;
+    --surface-2:#F2EDE5;
+    --line:#E5DDD1;
+    --ink:#403A36;
+    --ink-2:#7D736B;
+    --ink-3:#A79C93;
+    /* 主色（低饱和豆沙） */
+    --brand:#A9737E;
+    --brand-strong:#8C5A64;
+    --brand-soft:#F3E7E8;
+    /* 辅助 */
+    --mist-purple:#948AA0;
+    --sage:#8FA08C;
+    --milk-tea:#B39A82;
+    --mist-blue:#8B9AA6;
+    /* 状态 */
+    --ok:#7D9A7B;
+    --warn:#C0A26E;
+    --danger:#B5766F;
+    --r-sm:10px;--r-card:14px;--r-sheet:18px;--r-full:999px;
+    --shadow:0 6px 18px rgba(64,58,54,.06),0 1px 2px rgba(64,58,54,.04);
+    --font:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 14px/1.7 var(--font);letter-spacing:.02em}
+  .page{max-width:960px;margin:0 auto;padding:40px 24px 80px}
+  header{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+  .logo{width:52px;height:52px;border-radius:16px;background:var(--brand-soft);display:grid;place-items:center;color:var(--brand-strong);flex:none}
+  h1{font-size:26px;font-weight:600;margin:0}
+  .sub{color:var(--ink-2);font-size:13px;margin-top:2px}
+  .lead{margin:20px 0 32px;color:var(--ink-2);max-width:720px}
+  section{margin-bottom:36px}
+  h2{font-size:16px;font-weight:600;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  h2 .no{font:600 11px/1 var(--mono);color:var(--brand-strong);background:var(--brand-soft);padding:5px 8px;border-radius:6px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:20px}
+  .muted{color:var(--ink-2);font-size:13px}
+  .grid{display:grid;gap:10px}
+  .g6{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .sw{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--card)}
+  .sw .chip{height:58px}
+  .sw .meta{padding:8px 10px;line-height:1.5}
+  .sw .name{font-size:12px;font-weight:600}
+  .sw .hex{font:11px/16px var(--mono);color:var(--ink-2)}
+  .sw .hsl{font:11px/16px var(--mono);color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:var(--ink-2);font-size:12px;background:var(--surface-2)}
+  tr:last-child td{border-bottom:0}
+  code{font:12px/18px var(--mono);background:var(--surface-2);padding:1px 5px;border-radius:4px}
+  .rules{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .rule{background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:14px}
+  .rule b{display:block;margin-bottom:4px;font-size:13px}
+  .rule.yes{border-left:3px solid var(--ok)}
+  .rule.no{border-left:3px solid var(--danger)}
+  .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+  .ic{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);color:var(--ink-2);font-size:12px}
+  .ic svg{color:var(--ink)}
+  .demo{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{border:0;border-radius:var(--r-full);font:600 14px/1 var(--font);padding:12px 20px;cursor:pointer;letter-spacing:.02em}
+  .btn-primary{background:var(--brand-strong);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .tag{display:inline-block;background:var(--brand-soft);color:var(--brand-strong);font-size:12px;padding:4px 10px;border-radius:var(--r-full)}
+  .bubble{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;box-shadow:var(--shadow);max-width:420px}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center;flex:none}
+  .prog{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;max-width:320px}
+  .prog i{display:block;height:100%;width:42%;background:var(--brand)}
+  .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .cmp{border:1px solid var(--line);border-radius:var(--r-sm);padding:16px;background:var(--card)}
+  .cmp .cap{font-size:12px;color:var(--ink-2);margin-bottom:12px}
+  .old{background:linear-gradient(135deg,#ff8fc0,#a97bff);color:#fff;border:0;border-radius:999px;padding:12px 20px;font:600 14px/1 var(--font)}
+  .new{background:var(--brand-strong);color:#fff;border:0;border-radius:999px;padding:12px 20px;font:600 14px/1 var(--font)}
+  .checklist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .checklist li{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+  .checklist .box{width:16px;height:16px;border:1.5px solid var(--ink-3);border-radius:4px;flex:none;margin-top:3px}
+  .foot{color:var(--ink-3);font-size:12px;text-align:center;margin-top:48px}
+  @media (max-width:560px){.page{padding:24px 16px 60px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+    </div>
+    <div>
+      <h1>梦角 · 美术规范</h1>
+      <div class="sub">v1 · 低饱和暖调 · 无 emoji · 统一 token</div>
+    </div>
+  </header>
+
+  <p class="lead">这份规范只解决三件事：颜色不要太艳、界面里不出现 emoji、所有页面用同一套圆角和阴影。下面的色值和尺寸可以直接复制使用。</p>
+
+  <section>
+    <h2><span class="no">01</span>三条硬规则</h2>
+    <div class="rules">
+      <div class="rule no"><b>不用 emoji</b><span class="muted">界面里的图标一律用线性 SVG（24px、描边 1.7）。文字内容里也不放 emoji。</span></div>
+      <div class="rule no"><b>不用装饰渐变</b><span class="muted">按钮、卡片、背景一律纯色。只允许同色系 6% 以内的明度过渡（如按下态）。</span></div>
+      <div class="rule yes"><b>大面积中性色</b><span class="muted">界面 90% 是奶白 / 暖灰。主色只出现在图标、按钮、标签等小面积上。</span></div>
+      <div class="rule yes"><b>饱和度上限 25%</b><span class="muted">UI 色板 HSL 饱和度不超过 25%。拼豆图纸里的彩色属于“内容色”，不在此限制内。</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">02</span>色板 · 中性</h2>
+    <div class="grid g6">
+      <div class="sw"><div class="chip" style="background:#FAF7F2"></div><div class="meta"><div class="name">纸白 · 背景</div><div class="hex">#FAF7F2</div><div class="hsl">hsl(38 36% 96%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#FFFDFA"></div><div class="meta"><div class="name">奶白 · 卡片</div><div class="hex">#FFFDFA</div><div class="hsl">hsl(40 100% 99%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#F2EDE5"></div><div class="meta"><div class="name">暖灰 · 次级面</div><div class="hex">#F2EDE5</div><div class="hsl">hsl(37 33% 92%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#E5DDD1"></div><div class="meta"><div class="name">米线 · 描边</div><div class="hex">#E5DDD1</div><div class="hsl">hsl(36 28% 86%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#7D736B"></div><div class="meta"><div class="name">暖褐 · 次文字</div><div class="hex">#7D736B</div><div class="hsl">hsl(27 8% 45%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#403A36"></div><div class="meta"><div class="name">墨褐 · 主文字</div><div class="hex">#403A36</div><div class="hsl">hsl(24 8% 23%)</div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">03</span>色板 · 主色与辅助</h2>
+    <div class="grid g6">
+      <div class="sw"><div class="chip" style="background:#8C5A64"></div><div class="meta"><div class="name">豆沙 · 主色深</div><div class="hex">#8C5A64</div><div class="hsl">hsl(348 22% 45%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#A9737E"></div><div class="meta"><div class="name">豆沙 · 主色</div><div class="hex">#A9737E</div><div class="hsl">hsl(348 16% 56%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#F3E7E8"></div><div class="meta"><div class="name">豆沙 · 浅面</div><div class="hex">#F3E7E8</div><div class="hsl">hsl(355 33% 93%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#948AA0"></div><div class="meta"><div class="name">雾紫 · 辅助 1</div><div class="hex">#948AA0</div><div class="hsl">hsl(267 11% 58%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#8FA08C"></div><div class="meta"><div class="name">鼠尾草 · 辅助 2</div><div class="hex">#8FA08C</div><div class="hsl">hsl(111 7% 59%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#B39A82"></div><div class="meta"><div class="name">奶咖 · 辅助 3</div><div class="hex">#B39A82</div><div class="hsl">hsl(29 16% 61%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#8B9AA6"></div><div class="meta"><div class="name">雾蓝 · 辅助 4</div><div class="hex">#8B9AA6</div><div class="hsl">hsl(207 13% 60%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#7D9A7B"></div><div class="meta"><div class="name">成功</div><div class="hex">#7D9A7B</div><div class="hsl">hsl(116 11% 54%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#C0A26E"></div><div class="meta"><div class="name">提醒</div><div class="hex">#C0A26E</div><div class="hsl">hsl(38 34% 59%)</div></div></div>
+      <div class="sw"><div class="chip" style="background:#B5766F"></div><div class="meta"><div class="name">错误</div><div class="hex">#B5766F</div><div class="hsl">hsl(6 27% 57%)</div></div></div>
+    </div>
+    <p class="muted" style="margin-top:12px">主色面积占比建议：按钮 / 图标 / 标签 ≤ 15%，其余用中性色。深色模式下把纸白换成 <code>#1F1C1A</code>，卡片 <code>#252220</code>，主文字 <code>#EFE9E1</code>，主色提亮到 <code>#C08C96</code>。</p>
+  </section>
+
+  <section>
+    <h2><span class="no">04</span>文字</h2>
+    <div class="panel">
+      <table>
+        <tr><th>层级</th><th>字号 / 行高</th><th>字重</th><th>用途</th></tr>
+        <tr><td>大标题</td><td>26 / 34</td><td>600</td><td>页面主标题</td></tr>
+        <tr><td>标题</td><td>20 / 28</td><td>600</td><td>区块标题、弹层标题</td></tr>
+        <tr><td>小标题</td><td>16 / 24</td><td>500</td><td>卡片标题、列表分组</td></tr>
+        <tr><td>正文</td><td>14 / 24</td><td>400</td><td>主要文字</td></tr>
+        <tr><td>说明</td><td>12 / 18</td><td>400</td><td>辅助说明、标签、时间</td></tr>
+      </table>
+      <p class="muted" style="margin:12px 0 0">字体：系统字体优先（PingFang SC / 思源黑体）。不再全局加载装饰手写字体；如需手写感，只用于每日一句这类极少场景。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">05</span>圆角 · 间距 · 阴影</h2>
+    <div class="panel">
+      <table>
+        <tr><th>项目</th><th>值</th><th>说明</th></tr>
+        <tr><td>小圆角</td><td>10px</td><td>色块、输入框、小卡片</td></tr>
+        <tr><td>卡片圆角</td><td>14px</td><td>所有内容卡片、气泡</td></tr>
+        <tr><td>弹层圆角</td><td>18px</td><td>底部弹层只圆上两角</td></tr>
+        <tr><td>胶囊</td><td>999px</td><td>按钮、标签、进度条</td></tr>
+        <tr><td>间距</td><td>8 / 12 / 16 / 20 / 24</td><td>只用这五档</td></tr>
+        <tr><td>阴影</td><td>0 6px 18px rgba(64,58,54,.06)</td><td>统一一档中性阴影，不用彩色阴影</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">06</span>图标（替代 emoji）</h2>
+    <p class="muted" style="margin:0 0 12px">统一 24×24，描边 1.7，圆头圆角，颜色跟随文字色。下面这套可以直接内联使用。</p>
+    <div class="icons">
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>梦角 / 夜晚</div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.4"/></svg>拼豆</div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="9" r="1.3"/><circle cx="9" cy="15" r="1.3"/><circle cx="15" cy="15" r="1.3"/></svg>调色 / 图纸</div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l-2.2-6.5H7.2L5 17Z"/><path d="M9.5 10.5V8a2.5 2.5 0 0 1 5 0v2.5"/><path d="M4 20h16"/></svg>熨烫</div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.4"/><circle cx="17" cy="6" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="m8.1 10.9 6.8-3.9M8.1 13.1l6.8 3.9"/></svg>分享</div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3.5" width="13" height="13" rx="2.5"/><path d="M16.5 16.5v1A2.5 2.5 0 0 1 14 20H6a2.5 2.5 0 0 1-2.5-2.5V10A2.5 2.5 0 0 1 6 7.5h1"/></svg>作品集</div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg>保存 / 下载</div>
+      <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 7 9v6l8 3.5V5.5Z"/><path d="M7 9 4.5 7.5v9L7 15"/></svg>提示 / 声音</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">07</span>组件示例</h2>
+    <div class="panel">
+      <div class="demo" style="margin-bottom:16px">
+        <button class="btn btn-primary">主要按钮</button>
+        <button class="btn btn-ghost">次要按钮</button>
+        <span class="tag">标签</span>
+      </div>
+      <div class="bubble" style="margin-bottom:16px">
+        <div class="avatar"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></div>
+        <div>拿镊子夹起豆子，拖到板上对应的圆点试试。</div>
+      </div>
+      <div class="prog"><i></i></div>
+      <p class="muted" style="margin:10px 0 0">头像不再用 🌙，改用月亮线性图标；气泡、卡片只用中性底 + 一档阴影。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">08</span>动效</h2>
+    <div class="panel">
+      <table>
+        <tr><th>场景</th><th>时长</th><th>曲线</th></tr>
+        <tr><td>按钮 / 图标反馈</td><td>120ms</td><td>ease-out</td></tr>
+        <tr><td>展开 / 收起、切换</td><td>200ms</td><td>cubic-bezier(.2,.7,.3,1)</td></tr>
+        <tr><td>页面 / 弹层转场</td><td>260ms</td><td>cubic-bezier(.2,.7,.3,1)</td></tr>
+        <tr><td>落豆</td><td>260ms，回弹 ≤1.06 倍</td><td>cubic-bezier(.34,1.4,.64,1)</td></tr>
+        <tr><td>呼吸提示</td><td>2s 循环，透明度 0.35→0.7</td><td>ease-in-out</td></tr>
+      </table>
+      <p class="muted" style="margin:12px 0 0">禁止：无限旋转、常驻晃动、全屏粒子。系统开启“减少动态效果”时，只保留透明度变化。</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">09</span>改造前后对比</h2>
+    <div class="compare">
+      <div class="cmp">
+        <div class="cap">现在：高饱和紫粉渐变 + 彩色阴影</div>
+        <button class="old">和梦角一起拼</button>
+      </div>
+      <div class="cmp">
+        <div class="cap">规范：纯色豆沙 + 中性阴影</div>
+        <button class="new">和梦角一起拼</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">10</span>落地清单</h2>
+    <div class="panel">
+      <table>
+        <tr><th>优先级</th><th>范围</th><th>要改什么</th></tr>
+        <tr><td>P0</td><td><code>colors_and_type.css</code></td><td>主色 <code>#e8a4b8</code> → <code>#A9737E</code>；阴影改用中性色；圆角 20 → 14</td></tr>
+        <tr><td>P0</td><td><code>js/bead.js</code></td><td>按钮渐变改纯色；🌙、🥢、🧩 等 emoji 全换线性 SVG</td></tr>
+        <tr><td>P1</td><td>首页 / 聊天 / 卡片</td><td>统一卡片圆角、阴影、标签色</td></tr>
+        <tr><td>P2</td><td>其余页面</td><td>逐页替换高饱和色和 emoji</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">11</span>验收清单</h2>
+    <ul class="checklist">
+      <li><span class="box"></span>界面上 emoji 数量为 0（搜索页面源码可验证）</li>
+      <li><span class="box"></span>没有彩色渐变按钮和彩色阴影</li>
+      <li><span class="box"></span>颜色值全部来自本规范，不出现随手写的十六进制</li>
+      <li><span class="box"></span>圆角只用 10 / 14 / 18 / 999 四档</li>
+      <li><span class="box"></span>图标统一 24px、描边 1.7</li>
+      <li><span class="box"></span>正文对比度 ≥ 4.5:1，浅色和深色模式都检查</li>
+    </ul>
+  </section>
+
+  <div class="foot">梦角 · 美术规范 v1 · 2026</div>
+</div>
+</body>
+</html>

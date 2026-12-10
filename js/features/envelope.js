@@ -1,3 +1,159 @@
+/* =========================================
+   信封动画系统 · 薄巧锁版（龙藏手写）
+   来自 letter-preview.html v4 独立预览
+========================================= */
+(function initLetterTheme() {
+    if (window.__letterInited) return;
+    window.__letterInited = true;
+    // 字体
+    const p1 = document.createElement('link'); p1.rel = 'preconnect'; p1.href = 'https://fonts.googleapis.com';
+    const p2 = document.createElement('link'); p2.rel = 'preconnect'; p2.href = 'https://fonts.gstatic.com'; p2.crossOrigin = 'anonymous';
+    const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Long+Cang&display=swap';
+    document.head.appendChild(p1); document.head.appendChild(p2); document.head.appendChild(f);
+    // CSS
+    const css = document.createElement('style'); css.id = '__letter_theme';
+    css.textContent = `
+      /* === 薄巧信封 === */
+      .env-scene{display:flex;flex-direction:column;align-items:center;padding:16px 16px 32px;min-height:540px}
+      .env-mask-close{position:absolute;inset:0;background:transparent;z-index:0}
+      .env-wrap2{position:relative;width:320px;height:220px;margin-top:20px;perspective:1200px;cursor:pointer;transition:transform .4s;animation:envInit2 .6s cubic-bezier(.2,.04,.15,1);z-index:2}
+      .env-wrap2:hover{transform:translateY(-3px) rotateX(1.5deg) rotateY(-2deg)}
+      @keyframes envInit2{from{opacity:0;transform:translateY(24px) rotateX(6deg) rotateY(-4deg) scale(.94)}to{opacity:1;transform:none}}
+      .env2-back{position:absolute;inset:0;border-radius:5px;overflow:hidden;background:radial-gradient(ellipse at 8% 8%,rgba(255,255,255,.55) 0%,transparent 35%),radial-gradient(ellipse at 95% 92%,rgba(50,70,55,.35) 0%,transparent 50%),linear-gradient(135deg,#E4EFE6 0%,#C5D6CA 45%,#A4B9AB 100%);box-shadow:0 22px 48px rgba(40,55,45,.42),0 4px 12px rgba(40,55,45,.25),0 1px 0 rgba(255,255,255,.55) inset,0 -1px 0 rgba(0,0,0,.06) inset}
+      .env2-front{position:absolute;left:0;right:0;bottom:0;height:142px;border-radius:0 0 5px 5px;overflow:hidden;background:radial-gradient(ellipse at 10% 5%,rgba(255,255,255,.5) 0%,transparent 40%),linear-gradient(160deg,#EAF2EC 0%,#D0DFD4 50%,#B0C2B5 100%);box-shadow:0 -4px 14px rgba(40,55,45,.28),0 -1px 0 rgba(255,255,255,.65) inset,inset -24px -10px 30px rgba(50,70,55,.25)}
+      .env2-front::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(160deg,transparent 49.5%,rgba(0,0,0,.18) 49.8%,rgba(0,0,0,.22) 50.2%,rgba(0,0,0,.12) 50.6%,transparent 51%);clip-path:polygon(0 0,100% 0,50% 100%)}
+      .env2-flap{position:absolute;left:0;right:0;top:0;height:118px;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top center;transition:transform .9s cubic-bezier(.3,.04,.2,1);z-index:4;background:radial-gradient(ellipse at 8% 5%,rgba(255,255,255,.75) 0%,transparent 35%),radial-gradient(ellipse at 95% 95%,rgba(20,15,12,.45) 0%,transparent 45%),linear-gradient(155deg,#5D4037 0%,#3E2723 60%,#2A1812 100%);box-shadow:inset 14px 10px 24px rgba(255,220,180,.12),inset -14px -10px 28px rgba(0,0,0,.45)}
+      .env-wrap2.open1 .env2-flap{transform:rotateX(180deg)}
+      .env2-lace{position:absolute;left:0;right:0;top:102px;height:18px;z-index:5;pointer-events:none}
+      .env2-seal{position:absolute;left:50%;top:82px;transform:translateX(-50%);z-index:6;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#CFE0D4 0%,#7DA98E 30%,#3E5C48 60%,#1F3A2D 100%);box-shadow:0 6px 16px rgba(30,50,40,.55),inset 3px 3px 6px rgba(255,255,255,.5),inset -3px -3px 8px rgba(0,0,0,.45),inset 0 0 0 2px rgba(0,0,0,.18);display:grid;place-items:center;transition:opacity .4s .3s,transform .5s .3s}
+      .env-wrap2.open1 .env2-seal{opacity:0;transform:translateX(-50%) scale(.45) rotate(35deg);filter:blur(1px)}
+      .env2-seal-inner{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#E4EFE6 0%,#9CB7A6 55%,#5D7A6A 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,.4),inset 0 -1px 3px rgba(255,255,255,.55),0 0 0 1px rgba(0,0,0,.15);display:grid;place-items:center;font-size:14px;font-weight:700;color:#1F3A2D;font-family:serif}
+      .env2-stamp{position:absolute;right:12px;top:12px;z-index:5;width:54px;height:54px;border-radius:50%;background:#F8F5EE;transform:rotate(-9deg);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px rgba(46,79,57,.9),inset 0 0 0 4.5px rgba(248,245,238,.6),inset 0 0 0 5.5px rgba(46,79,57,.4),0 1px 4px rgba(40,55,45,.18);font-weight:900}
+      .env2-stamp .st-t{font-size:5.5px;color:rgba(46,79,57,.85);letter-spacing:.04em}
+      .env2-stamp .st-b{font-size:11px;color:rgba(46,79,57,.95);letter-spacing:.16em;margin:1px 0 0}
+      .env2-stamp .st-d{font-size:5.5px;color:rgba(46,79,57,.75);letter-spacing:.06em}
+
+      /* 折好的信纸 */
+      .env-fold-wrap{position:absolute;left:50%;top:20px;transform:translateX(-50%);width:320px;height:220px;z-index:1;opacity:0;pointer-events:none;transition:transform .85s cubic-bezier(.6,.04,.3,1) .05s,opacity .3s .05s}
+      .env-wrap2.open1 ~ .env-fold-wrap{opacity:1;transform:translateX(-50%) translateY(-180px);pointer-events:auto;z-index:9}
+      .env-fold-wrap.full{transform:translateX(-50%) translateY(-180px) scale(1.02);width:360px;height:auto;transition:transform .6s cubic-bezier(.3,.04,.2,1),width .5s,height .5s}
+      .env-fold-wrap.full .env-folded-sheet{height:auto;min-height:580px}
+      .env-fold-wrap.full .env-fold-mark{opacity:0;transition:opacity .4s .05s}
+      .env-fold-wrap.full .env-bands{opacity:1;transition:opacity .4s .1s}
+      .env-fold-wrap.full .env-paper{opacity:1;transform:translateY(0);transition:opacity .5s .3s,transform .6s .35s}
+      .env-folded-sheet{position:relative;width:100%;height:220px;overflow:hidden;border-radius:4px;box-shadow:0 28px 60px rgba(40,55,45,.35),0 12px 24px rgba(40,55,45,.22),0 2px 0 rgba(255,255,255,.5) inset,0 -1px 0 rgba(0,0,0,.04) inset;cursor:pointer;transition:height .55s cubic-bezier(.3,.04,.2,1)}
+      .env-fold-wrap.full .env-folded-sheet{cursor:default;border-radius:6px}
+      .env-fold-mark{position:absolute;left:0;right:0;z-index:20;height:3px;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.12) 0,rgba(0,0,0,.04) 1px,rgba(255,255,255,.18) 2px,rgba(0,0,0,.14) 3px);border-top:1px solid rgba(0,0,0,.08);border-bottom:1px solid rgba(0,0,0,.1)}
+      .env-fold-m1{top:72px}.env-fold-m2{top:144px}
+      .env-fseg{position:absolute;left:0;right:0;pointer-events:none}
+      .env-fseg-t{top:0;height:72px;overflow:hidden}
+      .env-fseg-m{top:72px;height:72px;overflow:hidden}.env-fseg-m::before{content:"";position:absolute;left:0;right:0;top:-1px;height:8px;background:linear-gradient(180deg,rgba(0,0,0,.16),transparent)}
+      .env-fseg-b{top:144px;height:76px;overflow:hidden}.env-fseg-b::before{content:"";position:absolute;left:0;right:0;top:-1px;height:10px;background:linear-gradient(180deg,rgba(0,0,0,.22),transparent)}
+      .env-bands{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .1s}
+      .env-band-top{position:absolute;left:10px;right:10px;top:8px;height:54px;border-radius:4px;z-index:2;background:linear-gradient(180deg,#5D4037 0%,#3E2723 100%);box-shadow:0 3px 10px rgba(40,30,20,.25),inset 0 2px 4px rgba(255,220,180,.15);overflow:hidden}
+      .env-band-bot{position:absolute;left:10px;right:10px;bottom:8px;height:22px;border-radius:4px;z-index:2;background:linear-gradient(180deg,#9CB7A6,#7DA98E);box-shadow:0 -2px 8px rgba(40,55,45,.2),inset 0 1px 0 rgba(255,255,255,.35)}
+
+      /* 稿纸（无横线，撕纸锯齿 + 纤维 + 左上亮右下旧） */
+      .env-paper{position:relative;z-index:10;margin:14px 22px;padding:32px 26px 36px;min-height:440px;background:radial-gradient(ellipse at 5% 5%,rgba(255,255,255,.55) 0%,transparent 45%),radial-gradient(ellipse at 95% 95%,rgba(160,140,100,.15) 0%,transparent 55%),linear-gradient(170deg,#FCF9F0 0%,#F4ECD5 100%);box-shadow:0 8px 20px rgba(60,50,30,.12),0 1px 0 rgba(255,255,255,.6) inset,0 -1px 0 rgba(0,0,0,.04) inset;opacity:0;transform:translateY(12px);clip-path:url(#sawtooth2)}
+      .env-paper::before{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='n'><feTurbulence baseFrequency='1.3' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 .14 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");opacity:.65}
+
+      /* 正文 —— 龙藏字体 */
+      .env-body{font-family:"Long Cang","STKaiti",cursive;color:#2B3A30;line-height:36px;font-size:18px;position:relative;z-index:20}
+      .env-body .ln{opacity:0;transform:translateY(10px);transition:opacity .55s ease,transform .55s ease}
+      .env-body .ln.show{opacity:1;transform:none}
+      .env-body .sl{font-size:24px;margin-bottom:8px;color:#3E5C48;font-weight:400;letter-spacing:.02em;white-space:pre-wrap}
+      .env-body .cn{white-space:pre-wrap;text-indent:2em;font-size:19px;color:#2B3A30}
+      .env-body .sg{margin-top:14px;text-align:right;font-size:22px;color:#3E5C48;font-weight:400}
+      .env-body .dt{margin-top:2px;text-align:right;font-size:11px;color:#5D7A6A;letter-spacing:.06em;font-family:"Noto Serif SC",serif}
+
+      .env-ctrl{display:flex;gap:10px;margin-top:16px;justify-content:center}
+      .env-ctrl button{padding:9px 20px;border-radius:99px;border:1.5px solid rgba(60,100,80,.3);background:rgba(255,255,255,.85);color:#3E5C48;font-size:12px;cursor:pointer;font-weight:500;backdrop-filter:blur(8px)}
+      .env-ctrl button:active{transform:scale(.96)}
+      .env-tip{margin-top:14px;font-size:10.5px;color:#3E5C48;opacity:.7;letter-spacing:.08em;text-align:center;animation:tipPulse 2.2s infinite}
+      @keyframes tipPulse{0%,100%{opacity:.4}50%{opacity:.9}}
+      .env-tip.hidden{display:none}
+      .env-ctrl.hidden{display:none}
+
+      /* 信封装饰层（薄巧 SVG） */
+      .env-dec-top,.env-dec-flap{position:absolute;pointer-events:none;z-index:5}
+    `;
+    document.head.appendChild(css);
+
+    // 全局锯齿 clipPath SVG（所有信纸共用）
+    const saw = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    saw.setAttribute('width','0'); saw.setAttribute('height','0');
+    saw.style.position = 'absolute'; saw.setAttribute('aria-hidden','true');
+    const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+    const cp = document.createElementNS('http://www.w3.org/2000/svg','clipPath');
+    cp.id = 'sawtooth2'; cp.setAttribute('clipPathUnits','objectBoundingBox');
+    cp.innerHTML = `<path d="M0.00,0.01 L0.02,0.00 L0.04,0.01 L0.06,0.00 L0.08,0.01 L0.10,0.00 L0.12,0.01 L0.14,0.00 L0.16,0.01 L0.18,0.00 L0.20,0.01 L0.22,0.00 L0.24,0.01 L0.26,0.00 L0.28,0.01 L0.30,0.00 L0.32,0.01 L0.34,0.00 L0.36,0.01 L0.38,0.00 L0.40,0.01 L0.42,0.00 L0.44,0.01 L0.46,0.00 L0.48,0.01 L0.50,0.00 L0.52,0.01 L0.54,0.00 L0.56,0.01 L0.58,0.00 L0.60,0.01 L0.62,0.00 L0.64,0.01 L0.66,0.00 L0.68,0.01 L0.70,0.00 L0.72,0.01 L0.74,0.00 L0.76,0.01 L0.78,0.00 L0.80,0.01 L0.82,0.00 L0.84,0.01 L0.86,0.00 L0.88,0.01 L0.90,0.00 L0.92,0.01 L0.94,0.00 L0.96,0.01 L0.98,0.00 L1.00,0.01 L0.99,0.03 L1.00,0.06 L0.99,0.08 L1.00,0.11 L0.99,0.14 L1.00,0.17 L0.99,0.20 L1.00,0.23 L0.99,0.26 L1.00,0.29 L0.99,0.32 L1.00,0.35 L0.99,0.38 L1.00,0.41 L0.99,0.44 L1.00,0.47 L0.99,0.50 L1.00,0.53 L0.99,0.56 L1.00,0.59 L0.99,0.62 L1.00,0.65 L0.99,0.68 L1.00,0.71 L0.99,0.74 L1.00,0.77 L0.99,0.80 L1.00,0.83 L0.99,0.86 L1.00,0.89 L0.99,0.92 L1.00,0.95 L0.99,0.97 L1.00,0.99 L0.98,1.00 L0.96,0.99 L0.94,1.00 L0.92,0.99 L0.90,1.00 L0.88,0.99 L0.86,1.00 L0.84,0.99 L0.82,1.00 L0.80,0.99 L0.78,1.00 L0.76,0.99 L0.74,1.00 L0.72,0.99 L0.70,1.00 L0.68,0.99 L0.66,1.00 L0.64,0.99 L0.62,1.00 L0.60,0.99 L0.58,1.00 L0.56,0.99 L0.54,1.00 L0.52,0.99 L0.50,1.00 L0.48,0.99 L0.46,1.00 L0.44,0.99 L0.42,1.00 L0.40,0.99 L0.38,1.00 L0.36,0.99 L0.34,1.00 L0.32,0.99 L0.30,1.00 L0.28,0.99 L0.26,1.00 L0.24,0.99 L0.22,1.00 L0.20,0.99 L0.18,1.00 L0.16,0.99 L0.14,1.00 L0.12,0.99 L0.10,1.00 L0.08,0.99 L0.06,1.00 L0.04,0.99 L0.02,1.00 L0.00,0.99 L0.01,0.97 L0.00,0.95 L0.01,0.92 L0.00,0.89 L0.01,0.86 L0.00,0.83 L0.01,0.80 L0.00,0.77 L0.01,0.74 L0.00,0.71 L0.01,0.68 L0.00,0.65 L0.01,0.62 L0.00,0.59 L0.01,0.56 L0.00,0.53 L0.01,0.50 L0.00,0.47 L0.01,0.44 L0.00,0.41 L0.01,0.38 L0.00,0.35 L0.01,0.32 L0.00,0.29 L0.01,0.26 L0.00,0.23 L0.01,0.20 L0.00,0.17 L0.01,0.14 L0.00,0.11 L0.01,0.08 L0.00,0.06 L0.01,0.03 L0.00,0.01 Z"/>`;
+    defs.appendChild(cp); saw.appendChild(defs); document.body.appendChild(saw);
+
+    // 状态机（window 全局）
+    window.__letterState = { st:0, t:null };
+    window.__openLetter = function(){
+      if (window.__letterState.st !== 0) return;
+      window.__letterState.st = 1;
+      const wrap = document.querySelector('#envelope-view-modal .env-wrap2');
+      if (wrap) wrap.classList.add('open1');
+      const tip = document.getElementById('env-tip-letter');
+      if (tip) { tip.textContent = '② 点折好的信纸让它展开'; tip.classList.remove('hidden'); }
+      const ctrl = document.getElementById('env-ctrl-letter');
+      if (ctrl) ctrl.classList.remove('hidden');
+    };
+    window.__letterTapEnv = function(e){
+      e && e.stopPropagation && e.stopPropagation();
+      window.__openLetter();
+    };
+    window.__letterTapSheet = function(e){
+      e && e.stopPropagation && e.stopPropagation();
+      if (window.__letterState.st !== 1) return;
+      window.__letterState.st = 2;
+      const f = document.querySelector('#envelope-view-modal .env-fold-wrap');
+      if (f) f.classList.add('full');
+      const tip = document.getElementById('env-tip-letter');
+      if (tip) tip.classList.add('hidden');
+      setTimeout(window.__letterStartAnim, 520);
+    };
+    window.__letterStartAnim = function(){
+      const b = document.getElementById('env-body-letter');
+      if (!b) return;
+      b.innerHTML = '';
+      const data = window.__letterLines || [];
+      data.forEach(o => { const d = document.createElement('div'); d.className = 'ln ' + o.cls; d.textContent = o.text; b.appendChild(d); });
+      let i = 0;
+      window.__letterState.t = setInterval(() => {
+        const ls = b.querySelectorAll('.ln');
+        if (i < ls.length) { ls[i].classList.add('show'); i++; }
+        else { clearInterval(window.__letterState.t); window.__letterState.t = null; }
+      }, 520);
+    };
+    window.__letterSkip = function(){
+      if (window.__letterState.t) { clearInterval(window.__letterState.t); window.__letterState.t = null; }
+      document.querySelectorAll('#envelope-view-modal .env-body .ln').forEach(l => l.classList.add('show'));
+    };
+    window.__letterReset = function(){
+      if (window.__letterState.t) { clearInterval(window.__letterState.t); window.__letterState.t = null; }
+      window.__letterState.st = 0;
+      const w = document.querySelector('#envelope-view-modal .env-wrap2'); if (w) w.classList.remove('open1');
+      const f = document.querySelector('#envelope-view-modal .env-fold-wrap'); if (f) f.classList.remove('full');
+      const b = document.getElementById('env-body-letter'); if (b) b.innerHTML = '';
+      const tip = document.getElementById('env-tip-letter'); if (tip) { tip.textContent = '① 点信封让它打开'; tip.classList.remove('hidden'); }
+      const ctrl = document.getElementById('env-ctrl-letter'); if (ctrl) ctrl.classList.add('hidden');
+    };
+    window.__letterSkipToEnd = function(){
+      // 直接进到展开状态（首次打开信件时用）
+      const st = window.__letterState;
+      if (st.st === 2) return;
+      const w = document.querySelector('#envelope-view-modal .env-wrap2'); if (w) w.classList.add('open1');
+      const f = document.querySelector('#envelope-view-modal .env-fold-wrap'); if (f) f.classList.add('full');
+      const tip = document.getElementById('env-tip-letter'); if (tip) tip.classList.add('hidden');
+      const ctrl = document.getElementById('env-ctrl-letter'); if (ctrl) ctrl.classList.remove('hidden');
+      st.st = 2;
+      setTimeout(window.__letterStartAnim, 520);
+    };
+})();
+
 let envelopeData = { outbox: [], inbox: [], spacetime: [] };
 let currentEnvTab = 'outbox';
 let editingEnvId = null;
@@ -420,118 +576,61 @@ window.viewEnvLetter = function(section, id) {
     document.getElementById('env-view-title').textContent = viewTitle;
 
     const dateObj = letter.timestamp ? new Date(letter.timestamp) : (letter.receivedTime ? new Date(letter.receivedTime) : new Date());
-    const y = dateObj.getFullYear();
     const mo = String(dateObj.getMonth()+1).padStart(2,'0');
     const d = String(dateObj.getDate()).padStart(2,'0');
-    const dateStr = `${y}/${mo}/${d}`;
     const weekdays = ['日','一','二','三','四','五','六'];
-    const fullDateStr = dateStr + ' 星期' + weekdays[dateObj.getDay()];
+    const fullDateStr = `${dateObj.getFullYear()}/${mo}/${d} 星期${weekdays[dateObj.getDay()]}`;
 
+    // 邮戳日期（信封上）
     const stampEl = document.getElementById('env-view-stamp-date');
     if (stampEl) stampEl.textContent = `${mo}/${d}`;
 
-    const dateLine = document.getElementById('env-view-date-line');
-    if (dateLine) dateLine.textContent = fullDateStr;
-
-    // 预计回信时间 / 实际收到回信时间
-    const etaEl = document.getElementById('env-view-reply-eta');
-    if (etaEl) {
-        if (section === 'outbox') {
-            if (letter.status === 'pending' && letter.replyTime) {
-                const eta = new Date(letter.replyTime);
-                const now = new Date();
-                const sameDay = eta.toDateString() === now.toDateString();
-                const nextDay = new Date(now.getTime() + 86400000).toDateString() === eta.toDateString();
-                const hh = String(eta.getHours()).padStart(2,'0');
-                const mm = String(eta.getMinutes()).padStart(2,'0');
-                let etaStr;
-                if (sameDay) etaStr = `今天 ${hh}:${mm}`;
-                else if (nextDay) etaStr = `明天 ${hh}:${mm}`;
-                else etaStr = `${eta.getMonth()+1}/${eta.getDate()} ${hh}:${mm}`;
-                etaEl.innerHTML = `⏳ 预计 ${etaStr} 收到回信`;
-                etaEl.style.display = 'block';
-            } else if (letter.status === 'replied') {
-                // 找到对应的回信，取实际收到时间
-                const reply = envelopeData.inbox.find(l => l.refId === letter.id);
-                if (reply && reply.receivedTime) {
-                    const rt = new Date(reply.receivedTime);
-                    const hh = String(rt.getHours()).padStart(2,'0');
-                    const mm = String(rt.getMinutes()).padStart(2,'0');
-                    etaEl.innerHTML = `✓ 已于 ${rt.getMonth()+1}/${rt.getDate()} ${hh}:${mm} 收到回信`;
-                    etaEl.style.display = 'block';
-                } else {
-                    etaEl.style.display = 'none';
-                }
-            } else {
-                etaEl.style.display = 'none';
-            }
-        } else {
-            etaEl.style.display = 'none';
-        }
-    }
-
-    const toLine = document.getElementById('env-view-to-line');
-    const greetingLine = document.getElementById('env-view-greeting-line');
+    // 印章文字（信封中央）
+    const sealInner = document.querySelector('#envelope-view-modal .env2-seal-inner');
+    let sealName = '梦';
     if (section === 'outbox') {
-        const partnerName = (typeof settings !== 'undefined' && settings.partnerName) || '亲爱的';
-        if (toLine) toLine.textContent = `致 ${partnerName}：`;
-        if (greetingLine) greetingLine.textContent = '见字如面，望君安好。';
+        const mn = (typeof settings !== 'undefined' && settings.myName) || '你';
+        sealName = mn.length ? mn.charAt(0) : '你';
     } else if (section === 'spacetime') {
-        const myName = (typeof settings !== 'undefined' && settings.myName) || '你';
-        if (toLine) toLine.textContent = `致 ${myName}：`;
-        if (greetingLine) greetingLine.textContent = '见字如面，时空流转。';
+        sealName = '时';
     } else {
-        const myName = (typeof settings !== 'undefined' && settings.myName) || '你';
-        if (toLine) toLine.textContent = `致 ${myName}：`;
-        if (greetingLine) greetingLine.textContent = '见字如面，一切皆好。';
+        const pn = (typeof settings !== 'undefined' && settings.partnerName) || '梦角';
+        sealName = pn.length ? pn.charAt(0) : '梦';
     }
+    if (sealInner) sealInner.textContent = sealName;
 
-    const textEl = document.getElementById('env-view-text');
-    if (textEl) textEl.textContent = letter.content;
-
-    const signDateEl = document.getElementById('env-view-sign-date');
-    const signNameEl = document.getElementById('env-view-sign-name');
-    if (signDateEl) signDateEl.textContent = fullDateStr;
+    // ==== 构建信封正文行（薄巧龙藏手写） ====
+    let partnerName = (typeof settings !== 'undefined' && settings.partnerName) || '亲爱的';
+    let myName = (typeof settings !== 'undefined' && settings.myName) || '你';
+    let saluteLine, signName;
     if (section === 'outbox') {
-        const myName = (typeof settings !== 'undefined' && settings.myName) || '你';
-        if (signNameEl) signNameEl.textContent = myName;
+        saluteLine = `致 ${partnerName}：`;
+        signName = myName;
     } else if (section === 'spacetime') {
-        const partnerName = (typeof settings !== 'undefined' && settings.partnerName) || '时空';
-        if (signNameEl) signNameEl.textContent = partnerName;
+        saluteLine = `致 ${myName}：`;
+        signName = '时空';
     } else {
-        const partnerName = (typeof settings !== 'undefined' && settings.partnerName) || '对方';
-        if (signNameEl) signNameEl.textContent = partnerName;
+        saluteLine = myName;
+        signName = partnerName;
     }
+    window.__letterLines = [
+        { cls:'sl', text: saluteLine },
+        { cls:'cn', text: letter.content },
+        { cls:'sg', text: signName },
+        { cls:'dt', text: fullDateStr }
+    ];
 
-    document.getElementById('env-edit-input').value = letter.content;
-    document.getElementById('env-view-content').style.display = 'block';
-    document.getElementById('env-view-edit').style.display = 'none';
-    // outbox 和 spacetime 可以编辑，inbox（收到的回信）不能编辑
-    document.getElementById('env-view-edit-btn').style.display = (section === 'outbox' || section === 'spacetime') ? 'inline-flex' : 'none';
-    document.getElementById('env-view-save-btn').style.display = 'none';
-    // inbox 和 spacetime 可以回复
-    const replyBtn = document.getElementById('env-view-reply-btn');
-    if (replyBtn) {
-        replyBtn.style.display = (section === 'inbox' || section === 'spacetime') ? 'inline-flex' : 'none';
-        replyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-1px;margin-right:4px;"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>回复';
-        replyBtn.dataset.mode = '';
-        replyBtn.className = 'modal-btn modal-btn-secondary';
-    }
+    // ==== 信封上方提示区：原信 & eta ====
     const origCtx = document.getElementById('env-view-original-ctx');
     const origText = document.getElementById('env-view-original-text');
     const origExpand = document.getElementById('env-view-original-expand');
+    let originalContent = '';
+    if (section === 'inbox' && letter.originalContent) originalContent = letter.originalContent;
+    else if (section === 'outbox' && letter.replyToSection && letter.replyToId) originalContent = getOriginalContent(letter.replyToSection, letter.replyToId);
     if (origCtx && origText) {
-        // inbox 显示 originalContent（用户寄出的信）
-        // outbox 如果是回复，显示 replyToSection 和 replyToId 对应的原信
-        let originalContent = '';
-        if (section === 'inbox' && letter.originalContent) {
-            originalContent = letter.originalContent;
-        } else if (section === 'outbox' && letter.replyToSection && letter.replyToId) {
-            originalContent = getOriginalContent(letter.replyToSection, letter.replyToId);
-        }
         if (originalContent) {
             origText.textContent = originalContent;
-            origText.style.maxHeight = '80px';
+            origText.style.maxHeight = '60px';
             origCtx.style.display = 'block';
             if (origExpand) {
                 origExpand.style.display = originalContent.length > 120 ? 'block' : 'none';
@@ -541,12 +640,42 @@ window.viewEnvLetter = function(section, id) {
             origCtx.style.display = 'none';
         }
     }
-    const viewModal = document.getElementById('envelope-view-modal');
-    if (typeof homeShowModal === 'function') {
-        homeShowModal(viewModal);
-    } else {
-        showModal(viewModal);
+
+    const etaEl = document.getElementById('env-view-reply-eta');
+    if (etaEl) {
+        if (section === 'outbox' && letter.status === 'pending' && letter.replyTime) {
+            const eta = new Date(letter.replyTime);
+            const hh = String(eta.getHours()).padStart(2,'0');
+            const mm = String(eta.getMinutes()).padStart(2,'0');
+            const sameDay = eta.toDateString() === new Date().toDateString();
+            const etaStr = sameDay ? `今天 ${hh}:${mm}` : `${eta.getMonth()+1}/${eta.getDate()} ${hh}:${mm}`;
+            etaEl.textContent = `⏳ 预计 ${etaStr} 回信`;
+            etaEl.style.display = 'block';
+        } else {
+            etaEl.style.display = 'none';
+        }
     }
+
+    // 编辑/回复按钮保留原逻辑
+    document.getElementById('env-edit-input').value = letter.content;
+    document.getElementById('env-view-content').style.display = 'block';
+    document.getElementById('env-view-edit').style.display = 'none';
+    document.getElementById('env-view-edit-btn').style.display = (section === 'outbox' || section === 'spacetime') ? 'inline-flex' : 'none';
+    document.getElementById('env-view-save-btn').style.display = 'none';
+    const replyBtn = document.getElementById('env-view-reply-btn');
+    if (replyBtn) {
+        replyBtn.style.display = (section === 'inbox' || section === 'spacetime') ? 'inline-flex' : 'none';
+        replyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-1px;margin-right:4px;"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>回复';
+        replyBtn.dataset.mode = '';
+        replyBtn.className = 'modal-btn modal-btn-secondary';
+    }
+
+    // ==== 打开 modal，自动播放信封动画 ====
+    const viewModal = document.getElementById('envelope-view-modal');
+    if (typeof homeShowModal === 'function') homeShowModal(viewModal); else showModal(viewModal);
+    setTimeout(function(){
+        window.__letterSkipToEnd();
+    }, 180);
 };
 
 window.toggleEnvEdit = function() {
@@ -576,14 +705,19 @@ window.saveEnvEdit = function() {
     if (letter) {
         letter.content = newContent;
         saveEnvelopeData();
-        const textEl = document.getElementById('env-view-text');
-        if (textEl) textEl.textContent = newContent;
+        // 同步到信封正文并重新播放动画
+        if (window.__letterLines && window.__letterLines.length > 1) {
+            window.__letterLines[1].text = newContent;
+        }
         showNotification('已保存修改', 'success');
         toggleEnvEdit();
+        setTimeout(function(){ window.__letterSkipToEnd(); }, 80);
     }
 };
 
 window.closeEnvViewModal = function() {
+    // 重置信封动画状态，下次打开是干净的
+    if (typeof window.__letterReset === 'function') window.__letterReset();
     hideModal(document.getElementById('envelope-view-modal'));
 };
 

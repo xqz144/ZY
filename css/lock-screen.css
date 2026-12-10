@@ -1,5 +1,8 @@
 /* ============================================================
    仿手机锁屏（一期）
+   - 锁屏界面：时间/日期 + 上滑解锁
+   - 数字密码键盘 / 手势九宫格
+   - 引导设置、密保找回、锁屏设置
    ============================================================ */
 
 #zy-lock-screen {
@@ -27,6 +30,7 @@
     display: none !important;
 }
 
+/* 背景氛围光 */
 .ls-glow {
     position: absolute;
     border-radius: 50%;
@@ -46,6 +50,7 @@
     opacity: 0.4;
 }
 
+/* ===== 锁屏主界面 ===== */
 .ls-main {
     position: absolute;
     inset: 0;
@@ -86,6 +91,7 @@
     opacity: 0.82;
 }
 
+/* 农历 */
 .ls-lunar {
     margin-top: 6px;
     font-size: 13px;
@@ -93,12 +99,25 @@
     opacity: 0.62;
 }
 
+/* 自定义背景：加深色遮罩保证文字可读 */
 #zy-lock-screen.ls-has-bg::before {
     content: '';
     position: absolute;
     inset: 0;
     background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.16) 42%, rgba(0, 0, 0, 0.5) 100%);
     z-index: 0;
+}
+
+#zy-lock-screen.ls-has-bg .ls-glow {
+    display: none;
+}
+
+#zy-lock-screen.ls-has-bg .ls-main,
+#zy-lock-screen.ls-has-bg .ls-panel,
+#zy-lock-screen.ls-has-bg .ls-sheet,
+#zy-lock-screen.ls-has-bg .ls-success-mark {
+    z-index: 1;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
 .ls-hint {
@@ -112,11 +131,13 @@
     opacity: 0.7;
     animation: ls-float 2.2s ease-in-out infinite;
 }
+.ls-hint svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; }
 @keyframes ls-float {
     0%, 100% { transform: translateY(0); opacity: 0.55; }
     50% { transform: translateY(-6px); opacity: 0.9; }
 }
 
+/* ===== 解锁面板 ===== */
 .ls-panel {
     position: absolute;
     inset: 0;
@@ -142,6 +163,7 @@
 }
 .ls-panel-hint.ls-error { color: #ff7b7b; opacity: 1; }
 
+/* PIN 圆点 */
 .ls-pin-dots {
     display: flex;
     gap: 16px;
@@ -172,6 +194,7 @@
     80% { transform: translateX(-3px); }
 }
 
+/* 数字键盘 */
 .ls-keypad {
     display: grid;
     grid-template-columns: repeat(3, 74px);
@@ -203,13 +226,32 @@
     background: transparent;
     pointer-events: none;
 }
+.ls-key.ls-key-icon svg {
+    width: 26px; height: 26px;
+    fill: none; stroke: #fff; stroke-width: 1.8;
+}
 
+/* 手势九宫格 */
 .ls-pattern {
     position: relative;
     width: 250px;
     height: 250px;
     margin: 10px 0 auto;
     touch-action: none;
+}
+.ls-pattern-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.ls-pattern-svg polyline {
+    fill: none;
+    stroke: rgba(120, 170, 255, 0.9);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 .ls-dot {
     position: absolute;
@@ -223,12 +265,22 @@
     justify-content: center;
     transition: background 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
 }
+.ls-dot::after {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.65);
+    transition: background 0.12s ease;
+}
 .ls-dot.active {
     background: rgba(110, 160, 255, 0.28);
     border-color: rgba(140, 185, 255, 0.95);
     transform: scale(1.06);
 }
+.ls-dot.active::after { background: #fff; }
 
+/* ===== 通用设置页（卡片式） ===== */
 .ls-sheet {
     position: absolute;
     inset: 0;
@@ -236,11 +288,20 @@
     flex-direction: column;
     padding: 64px 24px 32px;
     overflow-y: auto;
+    /* 锁屏根节点禁用了触摸手势，这里放行纵向滚动，小屏也能滑到键盘底部 */
     touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
 }
 .ls-sheet.ls-active { display: flex; }
 
+/* 密码 / 图案设置页：标题、圆点居中，键盘靠底部（更像真机） */
+.ls-sheet.ls-sheet-center .ls-sheet-title,
+.ls-sheet.ls-sheet-center .ls-sheet-desc { text-align: center; }
+.ls-sheet.ls-sheet-center .ls-pin-dots { justify-content: center; }
+.ls-sheet.ls-sheet-center .ls-keypad,
+.ls-sheet.ls-sheet-center .ls-pattern { align-self: center; }
+
+/* 设置页左上角返回键 */
 .ls-sheet-back {
     position: fixed;
     top: 16px;
@@ -256,18 +317,32 @@
     justify-content: center;
     cursor: pointer;
     z-index: 3;
+    -webkit-tap-highlight-color: transparent;
 }
+.ls-sheet-back:active { background: rgba(255, 255, 255, 0.26); }
+.ls-sheet-back svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .ls-sheet-title {
     font-size: 24px;
     font-weight: 500;
     margin-bottom: 8px;
 }
+
 .ls-sheet-desc {
     font-size: 14px;
     line-height: 1.6;
     opacity: 0.72;
     margin-bottom: 28px;
 }
+
 .ls-option {
     display: flex;
     align-items: center;
@@ -334,6 +409,7 @@
     box-sizing: border-box;
 }
 .ls-input::placeholder { color: rgba(255, 255, 255, 0.42); }
+
 .ls-textarea {
     min-height: 88px;
     resize: none;
@@ -341,6 +417,7 @@
     line-height: 1.5;
 }
 
+/* 面板底部的小设置入口 */
 .ls-settings-link {
     position: absolute;
     bottom: 22px;
@@ -354,6 +431,7 @@
     padding: 8px 14px;
 }
 
+/* 找回密码入口 */
 .ls-forgot-link {
     position: absolute;
     bottom: 22px;
@@ -369,6 +447,7 @@
 }
 .ls-forgot-link.ls-show { display: block; }
 
+/* 完成动画 */
 .ls-success-mark {
     position: absolute;
     top: 50%; left: 50%;
