@@ -29,8 +29,18 @@
     return h + ' 分 ' + m + ' 秒';
   }
   function toast(msg) {
-    if (window.showNotification) window.showNotification(msg, 'info', 1500);
-    else console.log('[MJ]', msg);
+    if (window.showNotification) { try { window.showNotification(msg, 'info', 1200); return; } catch (e) {} }
+    if (window.toastAppUI) { try { window.toastAppUI(msg); return; } catch (e) {} }
+    console.log('[MJ]', msg);
+    // 手机内临时顶部浮层，兜底让用户一定看得见
+    try {
+      var t = document.createElement('div');
+      t.textContent = msg;
+      t.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:rgba(30,28,40,.85);color:#fff;padding:8px 14px;border-radius:18px;font-size:13px;pointer-events:none;transition:opacity .4s;';
+      document.body.appendChild(t);
+      setTimeout(function () { t.style.opacity = 0; }, 1100);
+      setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 1500);
+    } catch (e) {}
   }
 
   /* ========== 数据 ========== */
@@ -292,6 +302,25 @@
 
   function bind() {
     root.addEventListener('click', onClick);
+    // Android WebView 兜底：touchstart 也触发（避免某些机型 click 丢事件）
+    var touchFiredAt = 0;
+    root.addEventListener('touchstart', function (ev) {
+      if (!ev || !ev.target || !ev.target.getAttribute) return;
+      var t = ev.target;
+      // 向上找最近的可点元素
+      while (t && t !== root && !t.getAttribute('data-key') && !t.getAttribute('data-app') && !t.getAttribute('data-mj-act') && !t.getAttribute('data-mj-row') && !t.getAttribute('data-remove') && !t.getAttribute('data-day')) {
+        t = t.parentNode;
+      }
+      if (t && t !== root) {
+        touchFiredAt = Date.now();
+        ev.preventDefault && ev.preventDefault();
+        onClick({ target: t });
+      }
+    }, { passive: false });
+    // click 也执行一次，但 touch 已处理的跳过
+    root.addEventListener('click', function (ev) {
+      if (Date.now() - touchFiredAt < 200) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);
     root.addEventListener('submit', function (e) { e.preventDefault(); });
@@ -388,10 +417,10 @@
       '<div class="pwd-hint">' + (localStorage.getItem(PWD_KEY) ? hint : '首次进入，先设置一个 4 位密码') + '</div>' +
       '<div class="dots">' + [0,1,2,3].map(function (i) { return '<span class="' + (st.pendingPwd.length > i ? 'f' : '') + '"></span>'; }).join('') + '</div>' +
       '<div class="keypad">' +
-        '123456789'.split('').map(function (n) { return '<button class="key" data-key="' + n + '">' + n + '</button>'; }).join('') +
-        '<button class="clear" data-key="hint" style="grid-column:1">提示</button>' +
-        '<button class="key" data-key="0">0</button>' +
-        '<button class="clear" data-key="del" style="grid-column:3">删除</button>' +
+        '123456789'.split('').map(function (n) { return '<button type="button" class="key" data-key="' + n + '">' + n + '</button>'; }).join('') +
+        '<button type="button" class="clear" data-key="hint" style="grid-column:1">提示</button>' +
+        '<button type="button" class="key" data-key="0">0</button>' +
+        '<button type="button" class="clear" data-key="del" style="grid-column:3">删除</button>' +
       '</div></div>';
   }
 
