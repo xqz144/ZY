@@ -526,6 +526,9 @@
   function doAct(act, el) {
     var parts = String(act).split(':');
     var a = parts[0], p = parts.slice(1).join(':');
+    // 'back' 是跨所有 view 的通用动作，单独处理
+    if (a === 'back') { back(); return; }
+    if (a === 'close') { back(); return; }
     switch (st.view) {
       case 'mem':
         if (a === 'add') { data.notes.unshift({ id: uid(), title: '', body: '', date: ds(new Date()), time: nowTime() }); st.editing = data.notes[0]; st.mode = 'edit'; render(); }
