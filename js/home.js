@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 主页模块 - 同心账单
  * 负责主页的显示、自定义设置、功能导航等
  */
@@ -2523,34 +2523,6 @@
                 // 切换到萌宠屋页面（内嵌，非跳转）
                 window.showPetPage();
             },
-            'games': () => {
-                // 桌面小游戏：面板内独立运行，不写入聊天
-                if (window.ChatGames && typeof window.ChatGames.open === 'function') {
-                    window.ChatGames.open();
-                } else {
-                    (window.showNotification || function(){})('小游戏加载中...', 'info');
-                }
-            },
-            'weibo': () => {
-                // 微博：热搜榜 + 话题广场
-                if (window.ZyWeibo && typeof window.ZyWeibo.open === 'function') {
-                    window.ZyWeibo.open();
-                } else {
-                    (window.showNotification || function(){})('微博加载中...', 'info');
-                }
-            },
-            'xstatus': () => {
-                // X状态：此刻状态 + 连接氛围
-                zyOpenOrLoadScript('XStatus', 'js/x-status.js', 'X状态');
-            },
-            'xcompanion': () => {
-                // X陪伴：治愈陪伴空间
-                zyOpenOrLoadScript('XCompanion', 'js/x-companion.js', 'X陪伴');
-            },
-            'xdating': () => {
-                // X约会：本地约会生成 + 约会簿
-                zyOpenOrLoadScript('XDating', 'js/x-dating.js', 'X约会');
-            },
             'bead': () => {
                 // 拼豆工坊：图纸生成 + 一起拼豆小游戏
                 zyOpenOrLoadScript('XBead', 'js/bead.js', '拼豆工坊');
@@ -2558,10 +2530,6 @@
             'food': () => {
                 // 饮食日记：拍照识别（本地模拟）+ 记录 + 周报
                 zyOpenOrLoadScript('XFood', 'js/food.js', '饮食日记');
-            },
-            'mj-phone': () => {
-                // MJ 小手机：第二视角模拟器（桌面 + 9 个 App + 以 MJ 身份发消息）
-                zyOpenOrLoadScript('MJPhone', 'js/mj-phone.js', 'MJ 小手机');
             },
             'ta-phone': () => {
                 if (typeof window.TaPhoneApp !== 'undefined') {
@@ -3070,233 +3038,12 @@
             dotsContainer.appendChild(dot);
         }
 
-        // 最后一页：微博热搜卡片
-        renderWeiboBoardPage();
-        // 倒数第二页：X状态 卡片
-        renderXStatusCardPage();
 
         if (currentAppsPage >= totalPages) {
             currentAppsPage = totalPages - 1;
         }
         window.switchAppsPage(currentAppsPage);
     }
-
-    // ========== 桌面「微博热搜」页 ==========
-    function renderWeiboBoardPage() {
-        const pager = document.getElementById('apps-pager');
-        const dotsContainer = document.getElementById('apps-dots');
-        if (!pager || !dotsContainer) return;
-
-        const old = document.getElementById('apps-page-weibo');
-        if (old) old.remove();
-        const oldDot = document.getElementById('apps-dot-weibo');
-        if (oldDot) oldDot.remove();
-
-        let hot = [];
-        if (window.ZyWeibo && typeof window.ZyWeibo.getHot === 'function') {
-            hot = window.ZyWeibo.getHot() || [];
-        }
-        if (!hot.length) {
-            // 微博模块尚未加载时，直接读本地热搜缓存
-            try {
-                const raw = localStorage.getItem('zy_weibo_hot');
-                if (raw) {
-                    const arr = JSON.parse(raw);
-                    if (Array.isArray(arr)) hot = arr;
-                }
-            } catch (e) {}
-        }
-        hot = hot.slice(0, 6);
-
-        const pageDiv = document.createElement('div');
-        pageDiv.className = 'apps-page';
-        pageDiv.id = 'apps-page-weibo';
-
-        const board = document.createElement('div');
-        board.id = 'weibo-board';
-
-        const head = document.createElement('div');
-        head.className = 'wbb-head';
-        const title = document.createElement('div');
-        title.className = 'wbb-title';
-        title.textContent = '微博 · 实时热搜';
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'wbb-edit';
-        editBtn.textContent = '编辑';
-        editBtn.addEventListener('click', e => {
-            e.stopPropagation();
-            if (window.ZyWeibo) window.ZyWeibo.editHot();
-        });
-        head.appendChild(title);
-        head.appendChild(editBtn);
-        board.appendChild(head);
-
-        const list = document.createElement('div');
-        list.className = 'wbb-list';
-        if (!hot.length) {
-            const empty = document.createElement('div');
-            empty.className = 'wbb-empty';
-            empty.textContent = '还没有热搜，点「编辑」添加';
-            list.appendChild(empty);
-        }
-        hot.forEach((h, i) => {
-            const row = document.createElement('div');
-            row.className = 'wbb-row';
-            const rank = document.createElement('span');
-            rank.className = 'wbb-rank' + (i < 3 ? ' top' : '');
-            rank.textContent = String(i + 1);
-            const txt = document.createElement('span');
-            txt.className = 'wbb-txt';
-            txt.textContent = h.title;
-            row.appendChild(rank);
-            row.appendChild(txt);
-            if (h.tag) {
-                const badge = document.createElement('span');
-                badge.className = 'wbb-badge';
-                badge.textContent = h.tag;
-                row.appendChild(badge);
-            }
-            row.addEventListener('click', () => {
-                if (window.ZyWeibo) window.ZyWeibo.openTopic(h.title);
-            });
-            list.appendChild(row);
-        });
-        board.appendChild(list);
-
-        const foot = document.createElement('button');
-        foot.type = 'button';
-        foot.className = 'wbb-more';
-        foot.textContent = '查看完整榜单 ›';
-        foot.addEventListener('click', () => {
-            if (window.ZyWeibo) window.ZyWeibo.openHot();
-        });
-        board.appendChild(foot);
-
-        pageDiv.appendChild(board);
-        pager.insertBefore(pageDiv, dotsContainer);
-
-        const dot = document.createElement('span');
-        dot.className = 'apps-dot';
-        dot.id = 'apps-dot-weibo';
-        dot.onclick = () => {
-            const pages = document.querySelectorAll('.apps-page');
-            let idx = -1;
-            pages.forEach((p, i) => { if (p.id === 'apps-page-weibo') idx = i; });
-            if (idx >= 0) window.switchAppsPage(idx);
-        };
-        dotsContainer.appendChild(dot);
-    }
-
-    // 热搜被编辑后，桌面卡片同步刷新
-    window.addEventListener('zyWeiboHotUpdated', () => renderWeiboBoardPage());
-    // 所有脚本加载完成后补渲染一次（防止微博模块晚于首页初始化）
-    window.addEventListener('load', () => renderWeiboBoardPage());
-
-    // ========== 桌面「X状态」页 ==========
-    (function injectXStatusCardStyle() {
-        if (document.getElementById('xstatus-card-style')) return;
-        const css = [
-            '.xsc-board{background:linear-gradient(160deg,#2d1b4e,#3a1f5c);border-radius:18px;padding:14px;color:#f3ecff;}',
-            '.xsc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}',
-            '.xsc-title{font-size:14px;font-weight:600;}',
-            '.xsc-shuffle{border:none;background:rgba(255,255,255,.15);color:#fff;font-size:11px;padding:5px 10px;border-radius:12px;cursor:pointer;}',
-            '.xsc-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1);}',
-            '.xsc-row:last-of-type{border-bottom:none;}',
-            '.xsc-ico{font-size:16px;width:22px;text-align:center;}',
-            '.xsc-l{font-size:11px;color:#c9b8e8;}',
-            '.xsc-v{font-size:14px;font-weight:600;color:#fff;}',
-            '.xsc-hearts{text-align:center;margin:10px 0 4px;letter-spacing:3px;font-size:18px;}',
-            '.xsc-hearts .on{color:#ff7eb6;}',
-            '.xsc-hearts .off{color:rgba(255,255,255,.2);}',
-            '.xsc-more{display:block;width:100%;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:12px;padding:8px;border-radius:12px;cursor:pointer;margin-top:6px;}',
-            '.xsc-empty{text-align:center;font-size:12px;color:#c9b8e8;padding:16px;}'
-        ].join('');
-        const s = document.createElement('style');
-        s.id = 'xstatus-card-style'; s.textContent = css;
-        document.head.appendChild(s);
-    })();
-
-    function renderXStatusCardPage() {
-        const pager = document.getElementById('apps-pager');
-        const dotsContainer = document.getElementById('apps-dots');
-        if (!pager || !dotsContainer) return;
-
-        const old = document.getElementById('apps-page-xstatus');
-        if (old) old.remove();
-        const oldDot = document.getElementById('apps-dot-xstatus');
-        if (oldDot) oldDot.remove();
-
-        let t = null;
-        try {
-            if (window.XStatus && typeof window.XStatus.getToday === 'function') {
-                t = window.XStatus.getToday();
-            }
-        } catch (e) {}
-
-        const pageDiv = document.createElement('div');
-        pageDiv.className = 'apps-page';
-        pageDiv.id = 'apps-page-xstatus';
-
-        const board = document.createElement('div');
-        board.className = 'xsc-board';
-        board.id = 'xstatus-board';
-
-        if (!t) {
-            board.innerHTML = '<div class="xsc-empty">X 状态加载中…点击刷新</div>';
-            board.addEventListener('click', () => { renderXStatusCardPage(); });
-        } else {
-            const name = t.name || 'TA';
-            const heartHtml = Array.from({ length: 5 }, (_, i) =>
-                '<span class="' + (i < t.heart ? 'on' : 'off') + '">♥</span>'
-            ).join('');
-            board.innerHTML =
-                '<div class="xsc-head"><span class="xsc-title">💗 ' + name + ' 此刻状态</span>' +
-                '<button class="xsc-shuffle" type="button">换一换</button></div>' +
-                '<div class="xsc-row"><span class="xsc-ico">☁️</span><div><div class="xsc-l">今天状态</div><div class="xsc-v"></div></div></div>' +
-                '<div class="xsc-row"><span class="xsc-ico">🌙</span><div><div class="xsc-l">心情</div><div class="xsc-v"></div></div></div>' +
-                '<div class="xsc-row"><span class="xsc-ico">💗</span><div><div class="xsc-l">离你有多近</div><div class="xsc-v"></div></div></div>' +
-                '<div class="xsc-hearts">' + heartHtml + '</div>' +
-                '<button class="xsc-more" type="button">查看完整状态与连接氛围 ›</button>';
-            const vs = board.querySelectorAll('.xsc-v');
-            vs[0].textContent = t.his.today.value;
-            vs[1].textContent = t.his.mood.value;
-            vs[2].textContent = t.his.closeness.value;
-            const openFull = () => { if (window.XStatus) window.XStatus.open(); };
-            board.querySelectorAll('.xsc-row, .xsc-more').forEach(el => el.addEventListener('click', openFull));
-            board.querySelector('.xsc-shuffle').addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (window.XStatus) {
-                    window.XStatus.refresh();
-                    renderXStatusCardPage();
-                }
-            });
-        }
-
-        pageDiv.appendChild(board);
-        // 插到微博页之前，保证微博仍在最后
-        const weiboPage = document.getElementById('apps-page-weibo');
-        if (weiboPage) pager.insertBefore(pageDiv, weiboPage);
-        else pager.insertBefore(pageDiv, dotsContainer);
-
-        const dot = document.createElement('span');
-        dot.className = 'apps-dot';
-        dot.id = 'apps-dot-xstatus';
-        const weiboDot = document.getElementById('apps-dot-weibo');
-        if (weiboDot) dotsContainer.insertBefore(dot, weiboDot);
-        else dotsContainer.appendChild(dot);
-        dot.onclick = () => {
-            const pages = document.querySelectorAll('.apps-page');
-            let idx = -1;
-            pages.forEach((p, i) => { if (p.id === 'apps-page-xstatus') idx = i; });
-            if (idx >= 0) window.switchAppsPage(idx);
-        };
-    }
-
-    // 状态被换一换/编辑后，桌面卡片同步刷新
-    window.addEventListener('zyXStatusUpdated', () => renderXStatusCardPage());
-    // 所有脚本加载完成后补渲染一次（防止 X状态模块晚于首页初始化）
-    window.addEventListener('load', () => renderXStatusCardPage());
 
     // ========== 初始化 ==========
     window.initHomePage = async function() {
