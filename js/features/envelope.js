@@ -8,7 +8,10 @@
     const css = document.createElement('style'); css.id = '__letter_theme';
     css.textContent = `
       /* === 信封场景（作用域限 modal 内） === */
-      #envelope-view-modal .md-wrap{position:relative;width:100%;min-height:520px;display:flex;align-items:center;justify-content:center;padding:8px 0 24px}
+      #envelope-view-modal .md-wrap{--md-scale:1;position:relative;width:100%;min-height:520px;display:flex;align-items:center;justify-content:center;padding:8px 0 24px}
+      #envelope-view-modal .md-wrap>*{transform-origin:center top}
+      #envelope-view-modal .md-wrap>.md-heart-orbit,#envelope-view-modal .md-wrap>.md-mailbox,#envelope-view-modal .md-wrap>.md-stand,#envelope-view-modal .md-wrap>.md-tip,#envelope-view-modal .md-wrap>.md-ctrl{transform-origin:center top;transform:scale(var(--md-scale));will-change:transform}
+      #envelope-view-modal .md-wrap{min-height:calc(520px * var(--md-scale));padding:calc(8px * var(--md-scale)) 0 calc(24px * var(--md-scale))}
       /* 心跳圆圈组 */
       #envelope-view-modal .md-heart-orbit{position:absolute;top:50%;left:50%;width:380px;height:380px;margin-left:-190px;margin-top:-190px;pointer-events:none;z-index:1;animation:mdHeartbeat 2.6s ease-in-out infinite}
       #envelope-view-modal .md-heart-ring{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(230,170,180,0.45)}
@@ -61,6 +64,25 @@
     `;
     document.head.appendChild(css);
 
+    // 根据 modal 可用空间算缩放比例 —— 手机屏自动缩
+    window.__letterFitScale = function(){
+      const modal = document.getElementById('envelope-view-modal');
+      if (!modal) return;
+      const body = modal.querySelector('#env-view-content') || modal.querySelector('.modal-content') || modal;
+      const wrap = modal.querySelector('.md-wrap');
+      if (!wrap) return;
+      // 等 modal 动画完成再量
+      requestAnimationFrame(function(){
+        const w = body.clientWidth || 360;
+        const h = body.clientHeight || 560;
+        // 设计基准：宽 400、高 620（心跳圈 380 + padding + tip + ctrl）
+        const sx = Math.min(w / 400, 1);
+        const sy = Math.min(h / 620, 1);
+        const s = Math.min(sx, sy);
+        wrap.style.setProperty('--md-scale', s.toFixed(3));
+      });
+    };
+
     // 全局快捷方法
     window.__letterOpen = function(){
       const w = document.querySelector('#envelope-view-modal .md-env-wrap');
@@ -79,6 +101,9 @@
       if (tip) { tip.textContent = '点信封让它打开 💌'; tip.classList.remove('hidden'); }
       const ctrl = document.querySelector('#envelope-view-modal .md-ctrl');
       if (ctrl) ctrl.classList.add('hidden');
+      // 重置 scale 变量（下次打开会重新算）
+      const wrap = document.querySelector('#envelope-view-modal .md-wrap');
+      if (wrap) wrap.style.removeProperty('--md-scale');
     };
     window.__letterReplay = function(){
       window.__letterReset();
@@ -583,9 +608,11 @@ window.viewEnvLetter = function(section, id) {
         replyBtn.className = 'modal-btn modal-btn-secondary';
     }
 
-    // ==== 打开 modal，自动播放信封动画 ====
+    // ==== 打开 modal，自动适配屏幕 + 播放信封动画 ====
     const viewModal = document.getElementById('envelope-view-modal');
     if (typeof homeShowModal === 'function') homeShowModal(viewModal); else showModal(viewModal);
+    // 屏幕适配：自动缩放到 modal 可用空间
+    setTimeout(window.__letterFitScale, 30);
     setTimeout(function(){
         window.__letterOpen();
         // 逐行显字
