@@ -2281,6 +2281,30 @@ if (sessionId === currentSessionId) {
 
             DOMElements.continueBtn.addEventListener('click', simulateReply);
             DOMElements.batchBtn.addEventListener('click', toggleBatchMode);
+            // 表情 & 拍一拍 选择器
+            const _comboBtn = DOMElements.comboBtn || document.getElementById('combo-btn');
+            if (_comboBtn) {
+                _comboBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const picker = document.getElementById('user-sticker-picker');
+                    if (!picker) return;
+                    const willOpen = !picker.classList.contains('active');
+                    // 关掉其他 popup（batch 模式 / collapse）
+                    const batchBtn = document.getElementById('batch-btn');
+                    if (batchBtn && batchBtn.classList.contains('active') && !willOpen) batchBtn.classList.remove('active');
+                    picker.classList.toggle('active');
+                    if (willOpen) {
+                        // 默认渲染"我"的表情包 tab
+                        const tabs = picker.querySelectorAll('.combo-tab-btn');
+                        const area = document.getElementById('combo-content-area');
+                        if (tabs.length && area) {
+                            tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === 'my-sticker'));
+                            if (typeof showMyStickerTab === 'function') showMyStickerTab();
+                            else if (typeof window.showMyStickerTab === 'function') window.showMyStickerTab();
+                        }
+                    }
+                });
+            }
         }
 
 

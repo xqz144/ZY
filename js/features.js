@@ -525,6 +525,83 @@ function showEmojiTab() {
     });
 }
 
+// ==== 表情包面板 tab 渲染 & 切换 ====
+function _renderStickerGrid(library, emptyText) {
+    const area = document.getElementById('combo-content-area');
+    area.innerHTML = '';
+    area.style.display = 'grid';
+    area.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    area.style.gap = '6px';
+    area.style.padding = '8px';
+
+    if (!library || library.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'grid-column:1/-1;text-align:center;padding:30px 10px;color:var(--text-secondary);font-size:12px;';
+        empty.innerHTML = `<i class="fas fa-image" style="font-size:22px;opacity:.35;margin-bottom:6px;display:block;"></i>${emptyText || '暂无表情包'}`;
+        area.appendChild(empty);
+        return;
+    }
+
+    library.forEach(src => {
+        const item = document.createElement('div');
+        item.style.cssText = 'aspect-ratio:1/1;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--secondary-bg);transition:all .15s;display:flex;align-items:center;justify-content:center;';
+        item.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'">`;
+        item.addEventListener('mouseover', () => { item.style.transform = 'scale(1.05)'; item.style.boxShadow = '0 2px 10px rgba(0,0,0,.12)'; });
+        item.addEventListener('mouseout', () => { item.style.transform = 'none'; item.style.boxShadow = 'none'; });
+        item.addEventListener('click', () => {
+            const picker = document.getElementById('user-sticker-picker');
+            picker.classList.remove('active');
+            if (typeof addMessage === 'function') {
+                addMessage({ id: Date.now(), text: '', imageUrl: src, timestamp: new Date(), type: 'normal' });
+            }
+            if (typeof playSound === 'function') playSound('send');
+            if (typeof simulateReply === 'function') {
+                const d = ((typeof settings !== 'undefined' && settings.replyDelayMin) || 1500) + Math.random() * (((typeof settings !== 'undefined' && settings.replyDelayMax) || 3500) - ((typeof settings !== 'undefined' && settings.replyDelayMin) || 1500));
+                setTimeout(simulateReply, d);
+            }
+        });
+        area.appendChild(item);
+    });
+}
+
+window.showMyStickerTab = function() {
+    _renderStickerGrid((typeof myStickerLibrary !== 'undefined' ? myStickerLibrary : []), '还没有存的表情包 — 点右上角 ➕ 添加');
+};
+window.showPartnerStickerTab = function() {
+    _renderStickerGrid((typeof stickerLibrary !== 'undefined' ? stickerLibrary : []), '对方还没发过表情包');
+};
+
+// 初始化 tab 切换（只跑一次）
+(function _initComboTabs() {
+    function bind() {
+        const picker = document.getElementById('user-sticker-picker');
+        if (!picker || picker._tabsBound) return;
+        picker._tabsBound = true;
+        // tab 切换
+        picker.querySelectorAll('.combo-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                picker.querySelectorAll('.combo-tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const tab = btn.dataset.tab;
+                if (tab === 'my-sticker') showMyStickerTab();
+                else if (tab === 'partner-sticker') showPartnerStickerTab();
+                else if (tab === 'poke') showPokeTab();
+            });
+        });
+        // 点外部关闭 picker
+        document.addEventListener('click', (e) => {
+            if (!picker.classList.contains('active')) return;
+            if (!picker.contains(e.target) && !e.target.closest('#combo-btn')) {
+                picker.classList.remove('active');
+            }
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+    setTimeout(bind, 800);
+})();
+
+
 function showPokeTab() {
     const area = document.getElementById('combo-content-area');
     area.innerHTML = '';
