@@ -528,11 +528,15 @@ function showEmojiTab() {
 // ==== 表情包面板 tab 渲染 & 切换 ====
 function _renderStickerGrid(library, emptyText) {
     const area = document.getElementById('combo-content-area');
+    if (!area) return;
     area.innerHTML = '';
     area.style.display = 'grid';
     area.style.gridTemplateColumns = 'repeat(4, 1fr)';
     area.style.gap = '6px';
     area.style.padding = '8px';
+    area.style.overflowY = 'auto';
+    area.style.flex = '1';
+    area.style.minHeight = '0';
 
     if (!library || library.length === 0) {
         const empty = document.createElement('div');
@@ -545,16 +549,27 @@ function _renderStickerGrid(library, emptyText) {
     library.forEach(src => {
         const item = document.createElement('div');
         item.style.cssText = 'aspect-ratio:1/1;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--secondary-bg);transition:all .15s;display:flex;align-items:center;justify-content:center;';
-        item.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'">`;
+        item.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none'">`;
         item.addEventListener('mouseover', () => { item.style.transform = 'scale(1.05)'; item.style.boxShadow = '0 2px 10px rgba(0,0,0,.12)'; });
         item.addEventListener('mouseout', () => { item.style.transform = 'none'; item.style.boxShadow = 'none'; });
-        item.addEventListener('click', () => {
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            // 关闭面板
             const picker = document.getElementById('user-sticker-picker');
             picker.classList.remove('active');
+            // === 修复：image 字段 + sender ===
             if (typeof addMessage === 'function') {
-                addMessage({ id: Date.now(), text: '', imageUrl: src, timestamp: new Date(), type: 'normal' });
+                addMessage({
+                    id: Date.now(),
+                    sender: 'user',
+                    text: '',
+                    image: src,
+                    timestamp: new Date(),
+                    type: 'normal'
+                });
             }
             if (typeof playSound === 'function') playSound('send');
+            // 用户发表情包后也可以触发对方回复
             if (typeof simulateReply === 'function') {
                 const d = ((typeof settings !== 'undefined' && settings.replyDelayMin) || 1500) + Math.random() * (((typeof settings !== 'undefined' && settings.replyDelayMax) || 3500) - ((typeof settings !== 'undefined' && settings.replyDelayMin) || 1500));
                 setTimeout(simulateReply, d);
@@ -577,7 +592,6 @@ window.showPartnerStickerTab = function() {
         const picker = document.getElementById('user-sticker-picker');
         if (!picker || picker._tabsBound) return;
         picker._tabsBound = true;
-        // tab 切换
         picker.querySelectorAll('.combo-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 picker.querySelectorAll('.combo-tab-btn').forEach(b => b.classList.remove('active'));
@@ -588,7 +602,7 @@ window.showPartnerStickerTab = function() {
                 else if (tab === 'poke') showPokeTab();
             });
         });
-        // 点外部关闭 picker
+        // 点外部关闭
         document.addEventListener('click', (e) => {
             if (!picker.classList.contains('active')) return;
             if (!picker.contains(e.target) && !e.target.closest('#combo-btn')) {
@@ -598,7 +612,7 @@ window.showPartnerStickerTab = function() {
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
     else bind();
-    setTimeout(bind, 800);
+    setTimeout(bind, 500);
 })();
 
 
