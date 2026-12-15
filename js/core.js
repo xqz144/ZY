@@ -1923,25 +1923,113 @@ function createMessageFragment(msg, prevMsg, nextMsg, lastSenderRef) {
         }
     }
 
+    // 底部功能图标栏（类 ChatGPT 风格，始终可见）
     let actionsHTML = '';
-    if (settings.replyEnabled) actionsHTML += `<button class="meta-action-btn reply-btn" title="回复"><i class="fas fa-reply"></i></button>`;
-    // 不显示头像时，对方消息添加 @ 按钮
-    if (msg.sender !== 'user' && !settings.inChatAvatarEnabled) {
-        actionsHTML += `<button class="meta-action-btn mention-btn" title="@对方"><i class="fas fa-at"></i></button>`;
+    actionsHTML += `<button class="msg-action" data-act="copy" title="复制"><i class="far fa-copy"></i></button>`;
+    actionsHTML += `<button class="msg-action" data-act="like" title="点赞"><i class="far fa-thumbs-up"></i></button>`;
+    actionsHTML += `<button class="msg-action" data-act="dislike" title="踩"><i class="far fa-thumbs-down"></i></button>`;
+    actionsHTML += `<button class="msg-action" data-act="speak" title="朗读"><i class="fas fa-volume-up"></i></button>`;
+    actionsHTML += `<button class="msg-action" data-act="share" title="分享"><i class="fas fa-share-nodes"></i></button>`;
+    // 右侧：只有 AI 消息才显示"重新生成"
+    if (msg.sender !== 'user' && msg.source === 'ai') {
+        actionsHTML += `<button class="msg-action msg-action-regen" data-act="regen" title="重新生成"><i class="fas fa-rotate-right"></i></button>`;
     }
-    const starIcon = msg.favorited ? 'fas fa-star' : 'far fa-star';
-    actionsHTML += `<button class="meta-action-btn favorite-action-btn ${msg.favorited ? 'favorited' : ''}" title="${msg.favorited ? '取消收藏' : '收藏'}"><i class="${starIcon}"></i></button>`;
-    // 用户发送的消息：5分钟内可撤回
-    if (msg.sender === 'user' && msg.timestamp) {
-        var elapsed = Date.now() - new Date(msg.timestamp).getTime();
-        if (elapsed <= 5 * 60 * 1000) {
-            actionsHTML += `<button class="meta-action-btn recall-btn" title="撤回"><i class="fas fa-undo"></i></button>`;
-        }
-    }
-    actionsHTML += `<button class="meta-action-btn delete-btn" title="删除"><i class="fas fa-trash-alt"></i></button>`;
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'message-meta-actions';
     actionsDiv.innerHTML = actionsHTML;
+
+    // 给每个 action 绑事件
+    actionsDiv.querySelectorAll('.msg-action').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const act = btn.dataset.act;
+            const msgId = wrapper.dataset.msgId || wrapper.dataset.id;
+            const targetMsg = messages.find(m => String(m.id) === String(msgId));
+            if (!targetMsg) return;
+
+            if (act === 'copy') {
+                const txt = targetMsg.text || '';
+                const toCopy = txt || (targetMsg.image ? '[图片]' : '');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(toCopy).then(() => {
+                        btn.querySelector('i').className = 'fas fa-check';
+                        setTimeout(() => btn.querySelector('i').className = 'far fa-copy', 1500);
+                    });
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = toCopy; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+                    btn.querySelector('i').className = 'fas fa-check';
+                    setTimeout(() => btn.querySelector('i').className = 'far fa-copy', 1500);
+                }
+            }
+            else if (act === 'like') {
+                btn.classList.toggle('acted');
+                btn.classList.remove('disliked');
+                if (btn.classList.contains('acted')) {
+                    btn.querySelector('i').className = 'fas fa-thumbs-up';
+                    btn.style.color = '#22c55e';
+                    window.showNotification('已点赞', 'success', 1200);
+                } else {
+                    btn.querySelector('i').className = 'far fa-thumbs-up';
+                    btn.style.color = '';
+                }
+            }
+            else if (act === 'dislike') {
+                btn.classList.toggle('disliked');
+                btn.classList.remove('acted');
+                if (btn.classList.contains('disliked')) {
+                    btn.querySelector('i').className = 'fas fa-thumbs-down';
+                    btn.style.color = '#ef4444';
+                    window.showNotification('已踩', 'info', 1200);
+                } else {
+                    btn.querySelector('i').className = 'far fa-thumbs-down';
+                    btn.style.color = '';
+                }
+            }
+            else if (act === 'speak') {
+                const txt = targetMsg.text || '';
+                if (!txt) { window.showNotification('没有可朗读的文字', 'info'); return; }
+                try {
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const u = new SpeechSynthesisUtterance(txt);
+                        u.lang = 'zh-CN'; u.rate = 1; u.pitch = 1;
+                        window.speechSynthesis.speak(u);
+                        btn.querySelector('i').className = 'fas fa-volume-high';
+                        u.onend = () => { btn.querySelector('i').className = 'fas fa-volume-up'; };
+                        u.onerror = () => { btn.querySelector('i').className = 'fas fa-volume-up'; };
+                    } else {
+                        window.showNotification('当前浏览器不支持语音朗读', 'warning');
+                    }
+                } catch(e) { window.showNotification('朗读失败: ' + e.message, 'error'); }
+            }
+            else if (act === 'share') {
+                const txt = targetMsg.text || '';
+                const shareText = txt || (targetMsg.image ? '[图片]' : '');
+                if (navigator.share) {
+                    navigator.share({ title: '分享消息', text: shareText }).catch(()=>{});
+                } else {
+                    navigator.clipboard?.writeText(shareText);
+                    window.showNotification('已复制，可粘贴分享', 'success');
+                }
+            }
+            else if (act === 'regen') {
+                // 删除当前这条 AI 回复，然后重新调 AI
+                const idx = messages.findIndex(m => String(m.id) === String(msgId));
+                if (idx < 0) return;
+                messages.splice(idx, 1);
+                renderMessages(true);
+                throttledSaveData();
+                window.showNotification('正在重新生成...', 'info', 1500);
+                // 重新触发 simulateReply —— 复用现有逻辑
+                if (typeof simulateReply === 'function') {
+                    setTimeout(simulateReply, 800 + Math.random() * 700);
+                } else if (typeof window.simulateReply === 'function') {
+                    setTimeout(window.simulateReply, 800 + Math.random() * 700);
+                }
+            }
+        });
+    });
 
     let metaHTML = '';
     if (showTimestamp) {
@@ -2830,18 +2918,7 @@ if (partnerPersonas && partnerPersonas.length > 0 && Math.random() < 0.3) {
                 showNotification('回复库为空，请先到「自定义回复」中添加内容', 'info', 3500);
                 return;
             }
-            const disabledItemsOnce = (() => {
-                try {
-                    const raw = localStorage.getItem('disabledReplyItems');
-                    return raw ? new Set(JSON.parse(raw)) : new Set();
-                } catch (e) { return new Set(); }
-            })();
-            const disabledGroupItemsOnce = new Set();
-            (window.customReplyGroups || []).forEach(g => {
-                if (g.disabled && Array.isArray(g.items)) g.items.forEach(item => disabledGroupItemsOnce.add(item));
-            });
             const replyPoolOnce = customReplies
-                .filter(r => !disabledItemsOnce.has(r) && !disabledGroupItemsOnce.has(r))
                 .map(r => String(r || '').trim())
                 .filter(Boolean);
             // 好感度门槛过滤

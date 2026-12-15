@@ -124,15 +124,6 @@ html[data-theme="light"] .message-sent {
         inset 0 1px 0 rgba(255, 255, 255, 0.30);
 }
 
-/* 气泡悬浮操作条：数量少，可用 blur */
-html[data-theme="light"] .message-meta-actions {
-    background-color: rgba(255, 255, 255, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    box-shadow: 0 6px 20px rgba(58, 62, 86, 0.12);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-}
-
 /* ============ 3. 首页 ============ */
 html[data-theme="light"] .hero-card {
     border-radius: 26px;

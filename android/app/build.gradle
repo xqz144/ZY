@@ -21,8 +21,8 @@ android {
         applicationId "com.mengjiao.app"
         minSdk 24           // Android 7.0+，Oppo Reno7（Android 13）完全兼容
         targetSdk 34
-        versionCode 75
-        versionName "1.10.48"
+        versionCode 76
+        versionName "1.10.49"
     }
 
     signingConfigs {
