@@ -11890,3 +11890,87 @@ body[data-avatar-pos="custom"] .message-avatar {
     border-color: var(--accent-color) !important;
     outline: none;
 }
+
+/* ====== 打字弹窗：毛玻璃 + 翅膀背景图 ====== */
+.draft-modal {
+    position:fixed;
+    top:72px;              /* 视口顶部 72px，聊天头下方 */
+    left:50%;
+    transform:translateX(-50%) translateY(16px) scale(0.92);
+    width:min(300px, 82%);
+    /* 翅膀背景图 + 白色蒙版 */
+    background:
+        linear-gradient(rgba(255,255,255,0.80), rgba(255,255,255,0.73)),
+        url('../assets/wing-bg.jpg') center/cover no-repeat;
+    /* 毛玻璃 */
+    backdrop-filter:blur(6px) saturate(140%);
+    -webkit-backdrop-filter:blur(6px) saturate(140%);
+    border-radius:22px;
+    border:1px solid rgba(255,255,255,0.7);
+    box-shadow:
+      0 2px 8px rgba(0,0,0,0.04),
+      0 16px 40px rgba(0,0,0,0.12),
+      inset 0 1px 0 rgba(255,255,255,0.8);
+    overflow:hidden;
+    z-index:50;
+    opacity:0;
+    pointer-events:none;
+    transition:transform 0.28s cubic-bezier(0.34,1.56,0.64,1), opacity 0.22s;
+}
+.draft-modal.open {
+    transform:translateX(-50%) translateY(0) scale(1);
+    opacity:1;
+    pointer-events:auto;
+}
+
+.draft-header {
+    padding:10px 16px 2px;
+    display:flex; align-items:center; justify-content:space-between;
+}
+.draft-title {
+    font-size:11px; color:rgba(0,0,0,0.35); font-weight:500;
+    letter-spacing:0.1em; text-transform:uppercase;
+}
+.draft-close {
+    width:22px; height:22px; border-radius:50%; border:none;
+    background:rgba(0,0,0,0.06); color:rgba(0,0,0,0.4);
+    font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:all .15s;
+}
+.draft-close:active { background:rgba(0,0,0,0.12); transform:scale(0.9); }
+
+.draft-body { padding:0 16px; }
+.draft-body textarea {
+    width:100%; min-height:110px; max-height:180px;
+    border:none; outline:none; resize:none;
+    font-size:15px; line-height:1.65; color:#222;
+    font-family:inherit; background:transparent; padding:4px 0;
+    caret-color:var(--accent-color, #ff8a5c);
+}
+.draft-body textarea::placeholder { color:rgba(0,0,0,0.22); font-weight:400; }
+
+.draft-footer {
+    padding:6px 16px 10px;
+    display:flex; align-items:center; justify-content:space-between;
+    background:rgba(255,255,255,0.22);
+    border-top:0.5px solid rgba(255,255,255,0.45);
+}
+.draft-counter { font-size:10px; color:rgba(0,0,0,0.28); font-variant-numeric:tabular-nums; }
+.draft-actions { display:flex; gap:6px; }
+.draft-actions button {
+    padding:5px 12px; border-radius:14px; border:none;
+    font-size:11px; font-weight:500; letter-spacing:0.02em;
+    cursor:pointer; transition:all .15s;
+}
+.draft-btn-clear { background:rgba(0,0,0,0.06); color:rgba(0,0,0,0.45); }
+.draft-btn-clear:active { background:rgba(0,0,0,0.12); }
+.draft-btn-send {
+    background:linear-gradient(135deg, var(--accent-color, #ff8a5c), rgba(var(--accent-color-rgb, 255,138,92), 0.88));
+    color:#fff;
+    box-shadow:0 2px 10px rgba(var(--accent-color-rgb, 255,138,92), 0.35);
+}
+.draft-btn-send:active { transform:scale(0.94); }
+.draft-btn-send:disabled { background:rgba(0,0,0,0.08); color:rgba(255,255,255,0.7); box-shadow:none; }
+
+/* 弹窗打开时，让聊天区稍微暗一点 */
+.chat-container.draft-open .chat-area { filter:brightness(0.88); transition:filter .2s; }

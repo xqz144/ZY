@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>打字弹窗预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+  body { display:flex; align-items:center; justify-content:center; background:#1a1a2e; padding:20px; }
+
+  /* ====== 手机壳 ====== */
+  .phone {
+    width:390px; height:780px;
+    background:linear-gradient(160deg,#fef5ef 0%,#fff0f5 50%,#f0f4ff 100%);
+    border-radius:44px; border:12px solid #111; overflow:hidden;
+    position:relative; box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    display:flex; flex-direction:column;
+  }
+  .notch { position:absolute; top:0; left:50%; transform:translateX(-50%); width:150px; height:30px; background:#111; border-radius:0 0 20px 20px; z-index:100; }
+
+  /* ====== 聊天头部 ====== */
+  .chat-header { padding:50px 16px 12px; display:flex; align-items:center; gap:12px; background:rgba(255,255,255,0.6); backdrop-filter:blur(10px); flex-shrink:0; }
+  .avatar { width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#ffb199,#ff8a5c); display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .chat-title { font-weight:600; font-size:16px; }
+  .chat-subtitle { font-size:12px; color:#888; }
+
+  /* ====== 聊天区域（全程可见！弹窗不压这里）====== */
+  .chat-area {
+    flex:1; overflow-y:auto; padding:12px 16px;
+    padding-bottom:100px; /* 给底部输入区留空间 */
+  }
+  .msg { margin-bottom:14px; display:flex; }
+  .msg.bubble-received { justify-content:flex-start; }
+  .msg.bubble-sent { justify-content:flex-end; }
+  .bubble { max-width:75%; padding:10px 14px; border-radius:18px; font-size:14px; line-height:1.55; word-break:break-word; }
+  .bubble-received .bubble { background:#fff; color:#333; border-top-left-radius:6px; }
+  .bubble-sent .bubble { background:linear-gradient(135deg,#ffb199,#ff8a5c); color:#fff; border-top-right-radius:6px; }
+  .msg .time { font-size:10px; color:#bbb; margin-top:2px; padding:0 4px; align-self:flex-end; }
+
+  /* ====== 底部输入区（永远在底部，点它 → 弹大草稿框）====== */
+  .input-bar {
+    flex-shrink:0;
+    background:rgba(255,255,255,0.92);
+    backdrop-filter:blur(16px);
+    padding:10px 12px 28px;
+    border-top:0.5px solid rgba(0,0,0,0.06);
+    display:flex; align-items:center; gap:8px;
+    position:relative; z-index:2;
+  }
+  .icon-btn { width:36px; height:36px; border-radius:50%; background:transparent; border:none; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#666; flex-shrink:0; }
+  .icon-btn:active { transform:scale(0.92); }
+  .icon-btn.send { background:linear-gradient(135deg,#ffb199,#ff8a5c); color:#fff; font-size:16px; }
+  .icon-btn.send:disabled { background:#ddd; color:#fff; }
+
+  .mini-input {
+    flex:1; height:40px; background:#f5f5f7; border-radius:20px; padding:0 16px;
+    font-size:14px; color:#999; display:flex; align-items:center;
+    cursor:pointer;
+    transition:background .15s;
+  }
+  .mini-input:active { background:#eee; }
+  .mini-input .hint { color:#bbb; }
+  .mini-input .val { color:#333; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+
+  /* ====== 弹窗：背景图 + 毛玻璃 ====== */
+  .draft-modal {
+    position:absolute;
+    top:110px;
+    left:50%;
+    width:280px;
+    /* 背景图 + 白色蒙版（保证字清晰）*/
+    background:
+      linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.72)),
+      url('./assets/wing-bg.jpg') center/cover no-repeat;
+    /* 毛玻璃叠层 */
+    backdrop-filter:blur(6px) saturate(140%);
+    -webkit-backdrop-filter:blur(6px) saturate(140%);
+    /* 高光边框 */
+    border-radius:22px;
+    border:1px solid rgba(255,255,255,0.7);
+    box-shadow:
+      0 2px 8px rgba(0,0,0,0.04),
+      0 16px 40px rgba(0,0,0,0.12),
+      inset 0 1px 0 rgba(255,255,255,0.8);
+    overflow:hidden;
+    z-index:10;
+    /* 弹出动画 */
+    transform:translateX(-50%) translateY(16px) scale(0.92);
+    opacity:0;
+    pointer-events:none;
+    transition:transform 0.28s cubic-bezier(0.34,1.56,0.64,1), opacity 0.22s;
+  }
+  .draft-modal.open {
+    transform:translateX(-50%) translateY(0) scale(1);
+    opacity:1;
+    pointer-events:auto;
+  }
+
+  /* header：无分割线，更简洁 */
+  .draft-header {
+    padding:12px 16px 4px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .draft-title {
+    font-size:11px;
+    color:rgba(0,0,0,0.35);
+    font-weight:500;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+  }
+  .draft-close {
+    width:22px; height:22px;
+    border-radius:50%;
+    border:none;
+    background:rgba(0,0,0,0.06);
+    color:rgba(0,0,0,0.4);
+    font-size:11px;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:all .15s;
+  }
+  .draft-close:active {
+    background:rgba(0,0,0,0.12);
+    transform:scale(0.9);
+  }
+
+  /* body */
+  .draft-body {
+    padding:0 16px;
+  }
+  .draft-body textarea {
+    width:100%; min-height:110px; max-height:160px;
+    border:none; outline:none; resize:none;
+    font-size:15px; line-height:1.65; color:#222;
+    font-family:inherit;
+    background:transparent;
+    padding:4px 0;
+    /* placeholder 更 INS */
+    caret-color:#ff8a5c;
+  }
+  .draft-body textarea::placeholder {
+    color:rgba(0,0,0,0.22);
+    font-weight:400;
+  }
+
+  /* footer：无分割线，毛玻璃更深一点 */
+  .draft-footer {
+    padding:8px 16px 12px;
+    display:flex; align-items:center; justify-content:space-between;
+    background:rgba(255,255,255,0.25);
+    border-top:0.5px solid rgba(255,255,255,0.4);
+  }
+  .draft-counter {
+    font-size:10px;
+    color:rgba(0,0,0,0.28);
+    font-variant-numeric:tabular-nums;
+  }
+  .draft-actions { display:flex; gap:6px; }
+  .draft-actions button {
+    padding:5px 12px;
+    border-radius:14px;
+    border:none;
+    font-size:11px;
+    font-weight:500;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    transition:all .15s;
+  }
+  .draft-actions .btn-clear {
+    background:rgba(0,0,0,0.06);
+    color:rgba(0,0,0,0.45);
+  }
+  .draft-actions .btn-clear:active {
+    background:rgba(0,0,0,0.12);
+  }
+  .draft-actions .btn-send {
+    background:linear-gradient(135deg,#ffb199,#ff8a5c);
+    color:#fff;
+    box-shadow:0 2px 10px rgba(255,138,92,0.35);
+  }
+  .draft-actions .btn-send:active {
+    transform:scale(0.94);
+    box-shadow:0 1px 4px rgba(255,138,92,0.3);
+  }
+  .draft-actions .btn-send:disabled {
+    background:rgba(0,0,0,0.08);
+    color:rgba(255,255,255,0.7);
+    box-shadow:none;
+  }
+
+  .draft-modal::after { display:none; }
+
+  /* 聊天区域在弹窗打开时稍微降亮度（但不遮挡） */
+  .phone.modal-open .chat-area { filter:brightness(0.88); transition:filter .2s; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="notch"></div>
+
+  <!-- 聊天头部 -->
+  <div class="chat-header">
+    <div class="avatar">🐱</div>
+    <div>
+      <div class="chat-title">祁煜</div>
+      <div class="chat-subtitle">在线 · 想黏人</div>
+    </div>
+  </div>
+
+  <!-- 聊天区域（始终可见！） -->
+  <div class="chat-area" id="chatArea">
+    <div class="msg bubble-received"><div class="bubble">宝宝不要拖延，你慢慢说</div></div>
+    <div class="msg bubble-sent"><div class="bubble">我一会再去洗漱</div></div>
+    <div class="msg bubble-received"><div class="bubble">怎么了怎么了 😳 有啥想说的都告诉我呀</div></div>
+    <div class="msg bubble-sent"><div class="bubble">就是...今天工作好累，想和你说说话</div></div>
+    <div class="msg bubble-received"><div class="bubble">嗯嗯我在呢~ 那我陪着你好不好？</div></div>
+  </div>
+
+  <!-- ====== 弹窗式大草稿框（默认隐藏，点输入栏才弹出）====== -->
+  <div class="draft-modal" id="draftModal">
+    <div class="draft-header">
+      <span class="draft-title">正在输入...</span>
+      <button class="draft-close" id="draftClose">✕</button>
+    </div>
+    <div class="draft-body">
+      <textarea id="draftTextarea" placeholder="在这里慢慢打字，内容会实时显示在这里..."></textarea>
+    </div>
+    <div class="draft-footer">
+      <span class="draft-counter" id="draftCounter">0 / 500</span>
+      <div class="draft-actions">
+        <button class="btn-clear" id="draftClear">清空</button>
+        <button class="btn-send" id="draftSend" disabled>发送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部输入栏（正常位置，点它 → 弹草稿弹窗） -->
+  <div class="input-bar">
+    <button class="icon-btn" title="表情">😊</button>
+    <div class="mini-input" id="miniInput">
+      <span class="hint" id="miniHint">点这里开始打字...</span>
+    </div>
+    <button class="icon-btn" title="语音">🎙️</button>
+  </div>
+</div>
+
+<script>
+  const phone = document.getElementById('phone');
+  const miniInput = document.getElementById('miniInput');
+  const miniHint = document.getElementById('miniHint');
+  const draftModal = document.getElementById('draftModal');
+  const draftTextarea = document.getElementById('draftTextarea');
+  const draftClose = document.getElementById('draftClose');
+  const draftClear = document.getElementById('draftClear');
+  const draftSend = document.getElementById('draftSend');
+  const draftCounter = document.getElementById('draftCounter');
+  const chatArea = document.getElementById('chatArea');
+  const MAX_LEN = 500;
+
+  // 点底部 mini-input → 弹大草稿框
+  miniInput.addEventListener('click', openModal);
+
+  function openModal() {
+    draftModal.classList.add('open');
+    phone.classList.add('modal-open');
+    setTimeout(() => draftTextarea.focus(), 120);
+  }
+  function closeModal() {
+    draftModal.classList.remove('open');
+    phone.classList.remove('modal-open');
+  }
+
+  draftClose.addEventListener('click', () => {
+    closeModal();
+    // 保留已打内容，不丢
+    syncMiniInput();
+  });
+
+  // 实时同步：大框 → 底部 mini 预览
+  draftTextarea.addEventListener('input', () => {
+    const val = draftTextarea.value;
+    draftCounter.textContent = `${val.length} / ${MAX_LEN}`;
+    draftSend.disabled = !val.trim();
+    syncMiniInput();
+  });
+
+  function syncMiniInput() {
+    const val = draftTextarea.value;
+    if (val.trim()) {
+      miniHint.innerHTML = `<span class="val">${escapeHtml(val.replace(/\n/g,'⏎ '))}</span>`;
+    } else {
+      miniHint.textContent = '点这里开始打字...';
+    }
+  }
+
+  // Ctrl/Cmd+Enter 发送
+  draftTextarea.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      sendMessage();
+    }
+    // ESC 关闭
+    if (e.key === 'Escape') closeModal();
+  });
+
+  draftClear.addEventListener('click', () => {
+    draftTextarea.value = '';
+    draftCounter.textContent = '0 / 500';
+    draftSend.disabled = true;
+    syncMiniInput();
+    draftTextarea.focus();
+  });
+
+  draftSend.addEventListener('click', sendMessage);
+
+  function sendMessage() {
+    const text = draftTextarea.value.trim();
+    if (!text) return;
+
+    const msg = document.createElement('div');
+    msg.className = 'msg bubble-sent';
+    msg.innerHTML = `<div class="bubble">${escapeHtml(text).replace(/\n/g,'<br>')}</div>`;
+    chatArea.appendChild(msg);
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    // 清空草稿
+    draftTextarea.value = '';
+    draftCounter.textContent = '0 / 500';
+    draftSend.disabled = true;
+    syncMiniInput();
+
+    // 关闭弹窗
+    closeModal();
+
+    // 模拟回复
+    setTimeout(() => {
+      const replies = ['嗯嗯我在呢~', '哈哈真的呀', '我也是我也是 ❤️', '好呀好呀', '那你先忙，我等你'];
+      const r = document.createElement('div');
+      r.className = 'msg bubble-received';
+      r.innerHTML = `<div class="bubble">${replies[Math.floor(Math.random()*replies.length)]}</div>`;
+      chatArea.appendChild(r);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }, 800 + Math.random()*800);
+  }
+
+  // 点聊天区域（非弹窗）→ 关闭弹窗
+  chatArea.addEventListener('click', (e) => {
+    if (draftModal.classList.contains('open')) closeModal();
+  });
+
+  function escapeHtml(s) {
+    const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+  }
+</script>
+
+</body>
+</html>
