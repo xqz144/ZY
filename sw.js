@@ -4,7 +4,7 @@
  * 升级版本号（CACHE_NAME）即可触发用户端在下次打开时后台静默刷新缓存
  * —— 也就是"热更新"的基础。
  */
-const CACHE_NAME = 'mengjiao-v75';
+const CACHE_NAME = 'mengjiao-v76';
 
 const URLS_TO_CACHE = [
   // ======= 入口 =======
@@ -116,6 +116,7 @@ const URLS_TO_CACHE = [
   // ======= 静态资源（头像 / 麒麟组件 / 地图 / 工具函数）=======
   './assets/avatar-user.jpg',
   './assets/avatar-dream.jpg',
+  './assets/wing-bg.jpg',
   './assets/character.png',
   './assets/image-utils.js',
   './assets/sticker-utils.js',
